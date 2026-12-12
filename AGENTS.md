@@ -1,9 +1,14 @@
 # AGENTS.md
 
-Instructions for AI coding agents working in this repository. Read `README.md`
-for behavior and configuration details; this file defines workflow and
-guardrails. When an explicit instruction from the operator conflicts with this
-file, follow the operator.
+This file defines the repository workflow and guardrails. When an explicit
+instruction from the operator conflicts with this file, follow the operator.
+
+- Start with [README.md](README.md) or [README.zh-CN.md](README.zh-CN.md).
+- Check [configuration](docs/configuration.md), [runtime behavior](docs/internals.md),
+  [the CLI](docs/cli.md) and [the API](docs/api.md) against their implementation.
+- Use [development](docs/development.md) for the test map and
+  [migration](docs/migration.md) for database handling. Keep shared examples
+  and paths consistent across both homepages when editing documentation.
 
 ## Project and goal
 
@@ -53,13 +58,10 @@ nix develop --command cargo build --release
   tool that must come from the shell, including `sqlite3`.
 - The release binary is `target/release/jproxy-rs`.
 
-Admin UI commands must run inside `devenv`, not the Rust flake. The build
-script re-enters it automatically; for ad-hoc commands use:
-
-```sh
-devenv shell -- pnpm install --shamefully-hoist
-devenv shell -- pnpm build
-```
+Admin UI commands run inside `devenv`. From the repository root,
+`scripts/build-admin-ui.sh` enters that shell and runs pnpm in the pinned
+Vue checkout. The script resets the scratch checkout. Review the
+[UI build instructions](admin-ui/README.md#rebuild) before using it.
 
 ## Verification gate
 
@@ -144,8 +146,10 @@ scripts/compare.sh
 `compare.sh` requires `PROWLARR_API_KEY`; optional overrides are `JAVA_URL`
 (default `http://127.0.0.1:8117`), `RUST_URL` (default
 `http://127.0.0.1:9117`), `INDEXER_ID` (default `1`), and `QUERIES_FILE`.
-Both proxies must point at the same upstream and the same database. The script
-exits non-zero when any query differs. Without the key it prints instructions
+Use the same Prowlarr instance and identical reference data for both proxies.
+Use separate copies of the same database for local comparisons. The script
+compares HTTP status, title counts and sorted item titles. It exits non-zero
+when any of these differ. Without the key it prints instructions
 and makes no live request.
 
 Do not commit `.env`, `*.db`, database sidecars, or `local-dev.db`; they are
@@ -204,10 +208,13 @@ gitignored. Never force-add them.
 - The whitelist is `src/config.rs::SYSTEM_CONFIG_KEYS`: Sonarr/Radarr URL, API
   key, indexer format, and languages; Jackett/Prowlarr URL; TMDB URL and API
   key; `cleanTitleRegex`; `ruleSyncAuthors`; rule locations; and
-  qBittorrent/Transmission URL, username, and password. `system_user` is read
-  only to verify admin login. Downloader credentials stay in memory.
+  qBittorrent/Transmission URL, username, and password. The service uses
+  `system_user` for initial account setup, login and account maintenance.
+  Downloader settings can persist in `system_config`. Downloader sessions
+  stay in memory.
 - `CONTROL_SOCKET` is environment-only. It defaults to
-  `/tmp/jproxy/control.sock`; token and `runtime.json` live beside it. The
+  `/tmp/jproxy/control.sock` for the binary and `/control/control.sock` in
+  the published image. The token and `runtime.json` live beside it. The
   socket, token, and metadata are `0600`, the directory is created `0700`, and
   Linux peer credentials must report the service UID or root. Never log the
   control token or socket payloads.
@@ -217,11 +224,13 @@ gitignored. Never force-add them.
   without a restart. Environment values continue to override rows. Rows with
   an invalid `validStatus` fail strict reads; callers must degrade or skip,
   not panic.
-- `SYNC_ENABLED` defaults to `true`; `SYNC_INTERVAL=0` also disables
-  background and on-demand title sync (it does not gate rule sync).
-  `LOGIN_ENABLED` defaults to `true`, matching Java's production default; admin
+- `SYNC_ENABLED` defaults to `true`. At startup, `SYNC_ENABLED=false` or
+  `SYNC_INTERVAL=0` disables synchronization in the server, including rule
+  sync. A positive interval limits title and TMDB attempts only. Offline
+  `sync` explicitly enables one pass. Login and rename tasks run separately.
+- `LOGIN_ENABLED` defaults to `true`, matching Java’s production default. Admin
   API calls require a bearer token, which login returns as an Anonymous JWT
-  only when login is explicitly disabled. Relevant timeouts:
+  only when login is explicitly disabled. The timeout defaults are
   `REQUEST_TIMEOUT_SECS=30`, `ONDEMAND_SYNC_TIMEOUT_SECS=30`,
   `PROBE_CONNECT_TIMEOUT_SECS=6`, `PROBE_READ_TIMEOUT_SECS=12`,
   `DOWNLOADER_REQUEST_TIMEOUT_SECS=30`, and `TOKEN_EXPIRES=10080` minutes.
@@ -259,7 +268,7 @@ gitignored. Never force-add them.
   environment value.
 - Operator recovery uses `jproxy-rs admin set-password --stdin` or
   `admin reset-password --stdin`; both open the database directly. See
-  `README.md` for the full CLI.
+  [the CLI recovery guide](docs/cli.md#recover-an-admin-account).
 
 ### Pagination and CLI invariants
 
@@ -275,8 +284,11 @@ gitignored. Never force-add them.
   unless `--offline` is passed. `config`, `sync`, and `doctor` may fall back to
   direct database access only when no control socket exists, with a stderr
   notice; a reachable socket with a bad token or permission mode is an error.
-  Every command exits non-zero on failure, masks secret `system_config` values
-  unless `--reveal` is passed, and requires `--yes` for destructive operations.
+  Preserve non-zero failure exits, masking of secret `system_config` values
+  unless `--reveal` is passed, and `--yes` for destructive operations.
+  Cover both text and JSON listings online and offline with synthetic data.
+  The published v0.1.1 CLI predates the JSON masking fix. Never capture
+  its JSON listing from a real database. See [CLI precautions](docs/cli.md#configuration-and-diagnostics).
 
 ## Git and scope
 
@@ -307,15 +319,12 @@ gitignored. Never force-add them.
 
 ## Parity documentation
 
-- `PARITY.md` defines scope: baseline versus extra features, acceptance
-  criteria, and the merge process.
-- `PARITY_REPORT.md` is the chronological evidence record: implemented surface,
-  verification results, resource measurements, deviations, remaining gaps, and
-  review questions.
-- `PARITY_REPORT.md` contains earlier phases followed by the latest strict
-  Java-source alignment phase. The latest phase supersedes earlier deviations
-  it explicitly resolves; check the whole document before treating an old
-  deviation as current.
+- [PARITY.md](PARITY.md) defines the Java compatibility scope, acceptance
+  criteria and process for follow-up changes.
+- Read the [release status](PARITY_REPORT.md#release-status) first. The rest
+  of `PARITY_REPORT.md` records each development phase, including earlier
+  test totals, resource measurements and deviations. Later admin, control
+  channel and release entries supersede earlier observations where stated.
 - When behavior changes, update the relevant parity document with the commit,
   test evidence, and any new or resolved deviation. Never silently remove a
   recorded deviation. If a deviation is intentional, pin it in a test with a

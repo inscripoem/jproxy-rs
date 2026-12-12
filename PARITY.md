@@ -1,88 +1,77 @@
-# jproxy-rs Parity Milestone
+# Java compatibility and acceptance
 
-Goal: reach 1:1 functional parity with the Java jproxy before any
-simplification or feature removal.
+[Quick start](README.md) · [Evidence by phase](PARITY_REPORT.md) · [Build and test](docs/development.md)
 
-## Baseline (main branch)
+The 0.1.x goal is to preserve the behavior of Java JProxy 3.4.7. The proxy,
+sync jobs, downloaders, admin UI and command line shipped together in
+[v0.1.0](https://github.com/inscripoem/jproxy-rs/releases/tag/v0.1.0).
+[v0.1.1](https://github.com/inscripoem/jproxy-rs/releases/tag/v0.1.1)
+updated the admin UI branding. Both releases are on `main`.
 
-The baseline contains the core proxy plus the synchronization needed to keep
-long-term search quality from degrading:
+**Live acceptance is partial.** The recorded query comparison passed all
+12 cases. The project still lacks a live comparison of sync writes, admin
+changes and downloader operations. See [Acceptance](#acceptance) before
+using the release as a replacement for a running Java instance.
 
-- Torznab proxy and title/rule rewriting (12/12 live parity with Java).
-- Bounded concurrency, retry/backoff, and upstream error mapping.
-- Sonarr/Radarr title and rule synchronization.
-- TMDB title synchronization.
-- On-demand synchronization when a lookup misses.
-- GitHub author-directory rule source.
-- Cache and system-config parity for the baseline features.
-- Resource target: 30-45 MB RSS.
+## Scope
 
-### Baseline implementation notes
+The project was built in two stages. Both stages are included in the release.
+The original memory budgets were 30–45 MB of resident memory for the proxy
+and sync jobs, and less than 100 MB for the complete service.
 
-- Title sync runs hourly and rule sync daily from process start, approximating
-  Java's `:00`/`:30` and `00:15`/`01:45` cron entries. `SYNC_INTERVAL` (default
-  3 minutes) gates background and on-demand title sync, not rule refresh.
-- Configuration precedence is environment > `system_config` > default for
-  `sonarrUrl`, `sonarrApikey`, `radarrUrl`, `radarrApikey`, `tmdbUrl`,
-  `tmdbApikey`, `sonarrLanguage1`, `sonarrLanguage2`, `ruleSyncAuthors`,
-  `ruleLocation`, and `ruleLocationBackup`. Only these keys are selected;
-  downloader credentials and `system_user` rows are never read or logged.
-- Rules use Java's GitHub author-directory protocol (`author.json`,
-  `sonarr@{author}.json`, `radarr@{author}.json`) with backup-location fallback
-  and per-author error isolation. `ruleLocation`/`ruleLocationBackup` are
-  environment/`system_config` extensions because Java stores them in
-  `application-prod.yml` rather than the database.
-- On-demand title sync mirrors `syncAndGetSonarrTitle`/`syncAndGetRadarrTitle`
-  with a per-kind mutex, `ONDEMAND_SYNC_TIMEOUT_SECS`, and failure degradation
-  to the normal proxy response. Java can propagate the sync failure.
-- Title and formatting caches use `CACHE_EXPIRES` after-access; the indexer
-  result cache uses `INDEXER_RESULT_CACHE_EXPIRES` after-create and is not
-  evicted by sync. Title/rule/TMDB sync clears the reference-data caches.
-- Measured release RSS with local mocks: 9.5 MB idle, 12.5 MB after one sync
-  pass (360 Sonarr title rows, 3,000 Radarr title rows, 240 TMDB rows, 10 rule
-  rows), 25.6 MB under 2,000 proxy queries at concurrency 16 with 500 distinct
-  `q` values, and 28.0 MB with a full 1,000-entry result cache (2,000 distinct
-  `q` values). Both load phases are below the 30-45 MB target on this synthetic
-  corpus; see `README.md` for the method and caveats.
-- `cargo test` covers 90 tests, including 14 local-mock synchronization tests.
-  No test makes a live Sonarr/Radarr/TMDB/GitHub request.
+| Area | Behavior to preserve | Evidence |
+| --- | --- | --- |
+| Torznab proxy | Four Sonarr and Radarr routes, query parameters, alternate titles, merged pages and formatted XML | [Search tests](tests/parity.rs) |
+| Upstream requests | Concurrency limit, backoff, failure handling and partial results | [Upstream tests](tests/upstream_errors.rs) |
+| Synchronization | Scheduled and on-demand title sync, TMDB translations, rule sources and cache invalidation | [Sync tests](tests/sync.rs) and [reference data](tests/real_data.rs) |
+| Downloaders | qBittorrent and Transmission sessions, history-based torrent renames and optional qBittorrent file renames | [Login tests](tests/downloaders.rs) and [rename tests](tests/rename.rs) |
+| Administration | Web UI, login, rule and title management, live settings validation, reload and cache controls | [Admin tests](tests/admin.rs) |
+| Local operations | Offline administration, Unix socket, queued jobs, progress, cancellation and rename previews | [CLI tests](tests/cli.rs) and [control tests](tests/control.rs) |
 
-## Extra features (`features/full-parity` worktree)
+The local CLI and control socket extend the Java feature set. Java removed
+the Charon reverse proxy in [v3.1.0](https://github.com/LuckyPuppy514/jproxy/commit/d3480bd).
+Both implementations now contact downloaders directly.
 
-Features added only to match the original, kept out of the baseline until
-reviewed:
+## Current behavior
 
-- qBittorrent/Transmission login and token refresh.
-- Sonarr/Radarr rename tasks (`RENAME_FILE`).
-- Admin UI, login/session, and management REST APIs.
-- Operator/agent CLI for admin credentials, `system_config`, one-shot sync,
-  diagnostics, and version reporting.
-- Unix-domain control channel serving the same Axum router, with token and
-  peer-credential authentication, job ids, SSE progress, cancellation, rename
-  dry-run, downloader login, and a CLI equivalent to the admin UI.
-- Example/cache/system-config REST endpoints.
-- No Charon downloader proxy: Java v3.1.0 (commit `d3480bd`, 2023-04-11)
-  removed that reverse proxy and replaced it with direct qBittorrent rename.
-  Login and rename call the downloader APIs directly, matching current Java.
-- Resource target: total below 100 MB RSS.
+- [Search and formatting](docs/internals.md#searches) follow the Java query
+  order, including repeated titles. `MIN_COUNT` controls the last request's
+  season and episode parameters. It does not limit the number of queries.
+- [Scheduled tasks](docs/internals.md#schedule) run at fixed local clock
+  times. The title sync interval limits repeated attempts. Downloader
+  login and rename jobs run independently of the sync settings.
+- [Configuration](docs/configuration.md) uses environment overrides, then
+  stored settings, then built-in defaults. Saving settings or clearing
+  `system_config` reloads them while the service is running.
+- [Migration differences](docs/migration.md#differences-worth-checking)
+  include regex support, pagination, timeouts and cache eviction.
+  [Upstream errors](docs/internals.md#upstream-errors) and
+  [sync failures](docs/internals.md#on-demand-synchronization) can leave
+  partial results available to the caller.
 
 ## Acceptance
 
-- Feature checklist compared against the Java implementation.
-- Live A/B for proxy queries, synchronization writes, rename behavior, and
-  management APIs.
-- `cargo fmt --check`, `cargo clippy -- -D warnings`, `cargo test`, and
-  `cargo build --release`.
-- RSS measured idle, after synchronization, and under representative query
-  load.
-- No secrets in logs, tests, or fixtures.
-- A written report reviewed before merging extra features.
+| Criterion | Recorded result |
+| --- | --- |
+| Compare the feature set with the Java source | [Source review](PARITY_REPORT.md#strict-java-source-alignment-phase-2026-11-03) and subsequent fixes are recorded. |
+| Compare live Torznab queries | 12 of 12 matched in the [v0.1.0 comparison](https://github.com/inscripoem/jproxy-rs/releases/tag/v0.1.0). |
+| Compare sync writes | A [read-only source check](PARITY_REPORT.md#live-read-only-sync-check-2026-11-03) wrote to a local copy. A comparison of Java and Rust writes remains open. |
+| Compare admin and downloader operations | Local tests cover login, edits, session handling and renames. Live comparisons remain open. |
+| Run the Rust checks | [v0.1.1](https://github.com/inscripoem/jproxy-rs/releases/tag/v0.1.1) passed formatting, Clippy with all targets and warnings denied, 176 tests and the release build. |
+| Measure idle, post-sync and query memory | [Initial measurements](PARITY_REPORT.md#resource-measurements) cover all three. The [complete service](PARITY_REPORT.md#resource-measurements-4) used 11.8 MB idle and 21.5 MB under simulated query load. |
+| Keep credentials out of logs, fixtures and test output | Use synthetic data and the [CLI precautions](docs/cli.md#configuration-and-diagnostics). The [JSON masking fix](PARITY_REPORT.md#cli-configuration-masking) is newer than the published v0.1.1 CLI. |
+| Record changes and review the report before merging extra features | The [report](PARITY_REPORT.md) records the implementation and tests. Release tags establish what shipped. They do not establish who reviewed it. |
 
 ## Process
 
-1. Commit the baseline on `main`.
-2. Create `features/full-parity` as a separate git worktree.
-3. Implement and measure the baseline synchronization first.
-4. Implement extra features in the worktree, measure their additional cost,
-   and report.
-5. Merge only after explicit approval.
+The original split between `main` and `features/full-parity` is historical.
+For follow-up work, preserve Java behavior unless a deviation is documented
+and covered by a test. Run the [verification commands](docs/development.md#build-and-test)
+and add the commit, results and any new or resolved differences to the
+[report](PARITY_REPORT.md). Keep previous measurements and mark the test
+environment for each result.
+
+Seek explicit operator approval before merging or publishing. Live checks
+that could change a library, settings or downloads require a separate,
+approved environment. A release or passing local tests alone cannot
+establish live acceptance.

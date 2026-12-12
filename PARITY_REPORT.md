@@ -1,6 +1,40 @@
 # Parity Report
 
-Milestone: jproxy-rs 1:1 parity, baseline and extra feature phases.
+[Acceptance criteria](PARITY.md#acceptance) · [Current behavior](docs/internals.md) · [Migration](docs/migration.md)
+
+## Release status
+
+Both implementation phases are included in `main`. The entries below
+record the conditions at the time of each test. References to the feature
+worktree, pending reviews, earlier defaults and test totals describe those
+stages. Use this section for the released behavior.
+
+| Release | What shipped | Evidence |
+| --- | --- | --- |
+| [v0.1.0](https://github.com/inscripoem/jproxy-rs/releases/tag/v0.1.0) | Proxy, synchronization, downloaders, admin UI, API and local CLI | `56bda5c`, 176 tests, 12 of 12 live query comparisons matched |
+| [v0.1.1](https://github.com/inscripoem/jproxy-rs/releases/tag/v0.1.1) | Updated admin branding, project links and attribution | `c40b382`, 176 tests, [UI comparison](admin-ui/README.md#pin-verification) |
+
+**Limits of the evidence.** The live comparison covered search queries.
+The [sync check](#live-read-only-sync-check-2026-11-03) used a local
+database copy. Admin changes, sync writes, downloader login and renaming
+still lack a documented live comparison with Java. The [memory figures](#resource-measurements-4)
+come from local mock services. These records do not establish a production
+cutover.
+
+### Which findings still apply
+
+| Earlier observation | Released behavior |
+| --- | --- |
+| Sync runs relative to process startup | [Clock-based schedules](docs/internals.md#schedule) replaced the initial timers. |
+| Settings require a restart and only get syntax checks | [Saving settings](docs/api.md#saving-settings) probes services and reloads settings. Environment overrides keep precedence. |
+| Version checks use the Java project and pages can restart at page one | The service checks its own release tag and [returns empty pages](docs/api.md#pagination) for valid out-of-range requests. |
+| All CLI commands open SQLite | The [online CLI](docs/cli.md#connections-and-exit-codes) uses a Unix socket. Account recovery stays offline. |
+| Configuration listings mask sensitive values | Normal text output masks the supported sensitive fields. The v0.1.1 JSON listing can expose stored values. See the [subsequent fix](#cli-configuration-masking). |
+| The early admin package was copied from Java | The [UI build](admin-ui/README.md) uses pinned Vue source and a branding patch. |
+
+The [migration guide](docs/migration.md#differences-worth-checking) lists
+remaining compatibility differences. The rest of this report preserves the
+phase-specific observations, including deviations subsequently resolved.
 
 ## Charon downloader routes are not a parity gap
 
@@ -13,15 +47,13 @@ added the Sonarr/Radarr rename tasks.
 
 The legacy routes `/sonarr|radarr/qbittorrent|transmission` are therefore not
 part of current Java behavior and return 404 in the current build. Only unused
-`CHARON_*` and downloader filter path constants remain in `Common.java`. This
-implementation calls
-the downloader APIs directly for login and rename, matching the post-v3.1.0
-Java behavior. Not implementing the old proxy is deliberate, not a missing
-feature.
+`CHARON_*` and downloader filter path constants remain in `Common.java`.
+JProxy-RS calls the downloader APIs directly for login and rename, matching
+Java since v3.1.0.
 
 ## Commits
 
-Baseline on `main`:
+The initial proxy and synchronization work landed in these commits.
 
 - `8b976fa` — `jproxy-rs: baseline core proxy parity` (core proxy, 12/12 live
   query parity).
@@ -29,16 +61,28 @@ Baseline on `main`:
 - `cce9c99` — `jproxy-rs: baseline parity report`.
 - `e73d373` — `jproxy-rs: record live sync check`.
 
-Extra features on `features/full-parity` (not pushed, not merged):
+The following work was developed in the `features/full-parity` worktree
+and was still awaiting review when the feature report was written.
+These commits are now in the release history.
 
 - `a343ba9` — `jproxy-rs: downloader login and rename parity`.
 - `17c9d1f` — `jproxy-rs: admin ui api auth parity`.
 - `817e37b` — `jproxy-rs: finalize parity report`.
 - `7fa1c1e` — `jproxy-rs: strict java parity fixes`.
-- `(this commit)` — `jproxy-rs: add uds control channel and admin cli`.
+- `0c38902` — Java 3.4.7 version comparison, later superseded.
+- `c14c001` — final admin policy, CLI, pagination, timeouts and version check.
+- `de3e873` — Unix control channel and expanded CLI.
+- `56bda5c` — sanitized reference data and v0.1.0 release metadata.
+- `280c3c8` — container publishing workflow.
+- `5630a4f`, `7c9c3b7` and `412a566` — UI branding, links and display name.
+- `c40b382` — v0.1.1 release metadata.
 
-Feature worktree: `~/dev/jproxy-rs-features`, branch `features/full-parity`.
-All planned feature phases are implemented and tested; merge awaits review.
+## Historical test records
+
+The test count increased from 175 in the control channel phase to 176 in
+v0.1.0 when the [reference-data tests](tests/real_data.rs) added a check
+for sanitized titles. Earlier test totals and workload measurements below
+belong to their respective builds.
 
 ## Implemented baseline
 
@@ -126,7 +170,7 @@ Results:
 
 ## Feature phase: downloader login and rename
 
-Implemented on `features/full-parity`:
+Commit `a343ba9` added downloader sessions and history-based renaming.
 
 - qBittorrent login via `POST /api/v2/auth/login` with a form body, a
   `Set-Cookie` session, verbatim `Cookie` reuse, and torrent
@@ -206,8 +250,8 @@ MB baseline target and the 100 MB full-parity target.
 
 ## Admin UI, API and authentication phase
 
-Commit on `features/full-parity`: `jproxy-rs: admin ui api auth parity`
-(not pushed).
+Commit `17c9d1f` added the first admin implementation. The subsequent
+source review revised the settings, schedule and pagination behavior.
 
 ### Implemented admin surface
 
@@ -327,6 +371,10 @@ logged, or committed. All measurements used temporary files outside the NAS.
 
 ## Review questions
 
+These questions were recorded before the source review. The project kept
+the direct downloader integration and later implemented live configuration
+checks and reload. See [release status](#release-status) for current limits.
+
 1. Accept the admin feature profile (10.2-20.1 MB RSS) and the documented
    deviations?
 2. Confirm that the Charon downloader routes need no follow-up because Java
@@ -336,8 +384,7 @@ logged, or committed. All measurements used temporary files outside the NAS.
 
 ## Strict Java-source alignment phase (2026-11-03)
 
-Commit on `features/full-parity`: `jproxy-rs: strict java parity fixes`
-(not pushed). This phase resolves the earlier deviations for live config
+Commit `7fa1c1e` addressed the earlier deviations for live config
 validation, hot reload, exact cron timing, the version endpoint, and
 example pagination.
 
@@ -446,8 +493,7 @@ or `/mnt/user` write was used.
 
 ## Final admin, CLI, pagination, timeout and version phase (2026-11-03)
 
-Commit on `features/full-parity`: `jproxy-rs: finalize admin and agent
-controls` (not pushed). This phase fixes the admin credential policy, adds the
+Commit `c14c001` fixes the admin credential policy, adds the
 operator CLI, makes pagination non-destructive, exposes bounded timeouts, and
 points the version check at this repository. It supersedes the corresponding
 earlier deviations above.
@@ -524,8 +570,9 @@ SSH. All failures are explicit and non-zero.
 
 ### Version
 
-- `/api/system/config/version` reports `CARGO_PKG_VERSION` (`0.1.1`) instead of
-  the hard-coded Java `3.4.7`.
+- `/api/system/config/version` reports `CARGO_PKG_VERSION`. The package
+  version was `0.1.0` at `c14c001` and became `0.1.1` at `c40b382`.
+  Earlier builds used the Java version `3.4.7`.
 - `VERSION_CHECK_URL` defaults to
   `https://api.github.com/repos/inscripoem/jproxy-rs/releases/latest`. A
   missing release (404), failed request, timeout, or unparseable response
@@ -559,6 +606,9 @@ SSH. All failures are explicit and non-zero.
 - Java's Caffeine cache internals remain out of scope.
 
 ## UDS control channel and full admin CLI phase (2026-11-03)
+
+Commit `de3e873` extended the earlier offline CLI. See the [CLI guide](docs/cli.md)
+for current usage and the limitations of configuration output.
 
 This phase adds an operator control plane; the Java reference has no Unix
 socket or job API, so nothing here replaces or removes a Java behavior. The
@@ -609,13 +659,14 @@ sync/rename tasks, and response shapes are unchanged.
   usage, `3` connection, `4` authentication, `5` server, and `6` version
   mismatch. Results go to stdout; progress/logs go to stderr.
 - Secrets are read from stdin or `--file`, never argv. `config get|list` mask
-  the five credential keys unless `--reveal`; destructive commands require
-  `--yes`.
+  the five credential keys in text mode unless `--reveal` is specified.
+  The original checks missed the [JSON output exception](#documentation-audit).
+  Removal and cache clearing require `--yes`.
 - `admin` remains the explicit offline recovery path and refuses to run while a
   control socket is live unless `--offline` is passed. `config`, `sync`, and
-  `doctor` use direct database access only when no control socket exists, with
-  an stderr notice; a reachable socket with a missing token, bad mode, or bad
-  token is an error.
+  `doctor` fall back to direct database access with a stderr notice when
+  no socket exists. A reachable socket with invalid authentication is an
+  error. The explicit `--offline` option selects direct access.
 - `Dockerfile` creates `/control` (`0700`, UID 65532), sets
   `CONTROL_SOCKET=/control/control.sock`, and declares it a volume. The image
   remains non-root.
@@ -677,3 +728,44 @@ was performed.
 - The CLI compares `runtime.json`'s version with its own crate version and
   exits `6` on mismatch. An explicit `--socket` without readable runtime
   metadata skips that check.
+
+## Documentation audit
+
+On 2026-12-13 the documentation was checked against `v0.1.1` (`c40b382`).
+The following checks used a fresh Cargo target directory, temporary SQLite
+databases, synthetic settings and loopback servers. No production service
+or NAS was involved.
+
+- Formatting, Clippy with `--all-targets -- -D warnings` and the release
+  build passed. All 176 tests passed.
+- The four Torznab examples in each README forwarded `t=caps` to the expected
+  Prowlarr or Jackett path on a local mock. The Compose examples passed
+  `docker compose config --quiet`. This did not deploy a container.
+- The release binary accepted a 106-byte Unix socket path and rejected a
+  107-byte path. With `SYNC_INTERVAL=0`, it reported synchronization disabled.
+- **Open issue in v0.1.1.** With a synthetic sensitive setting, the text
+  form of `config list` masked the value. The JSON form returned it without
+  `--reveal` in both online and offline modes. See the
+  [follow-up fix and tests](#cli-configuration-masking).
+
+The audit itself covered documentation only. The live comparisons listed
+under [release status](#release-status) remain open.
+
+## CLI configuration masking
+
+**Unreleased change after v0.1.1, 2026-12-13.** In [commit `51aa5b7`](https://github.com/inscripoem/jproxy-rs/commit/51aa5b76565cbe85394aae9c7e57f746a5d30d56),
+the [CLI](src/cli.rs#L1073-L1112) applies the same masking policy to rows received over the Unix socket
+and rows read from SQLite before formatting text or JSON. Only `--reveal`
+opts out. This change affects CLI output only. It leaves the admin API and
+stored values unchanged. The published v0.1.1 binary still has the issue.
+
+[Offline tests](tests/cli.rs#L260-L291) and the
+[online test](tests/control.rs#L915-L934) cover the five sensitive settings,
+normal fields, missing and empty values, row order, metadata and explicit
+disclosure. The tests use synthetic data. Separate checks against a temporary
+database also exercise automatic offline fallback, both positions of
+`--json`, and unchanged stored rows.
+
+The pinned Nix shell passed formatting, Clippy for all targets with
+warnings denied, all 179 tests (three new) and the release build. The
+independent checks above passed with both debug and release binaries.
