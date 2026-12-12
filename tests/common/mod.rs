@@ -26,6 +26,7 @@ use jproxy_rs::config::{
 use jproxy_rs::db;
 use jproxy_rs::query::QueryParams;
 use jproxy_rs::upstream::RetryPolicy;
+use serde_json::Value;
 use sqlx::SqlitePool;
 use tempfile::{TempDir, tempdir};
 use tokio::net::TcpListener;
@@ -577,6 +578,56 @@ impl TestEnv {
     pub async fn router(&self) -> Router {
         self.router_with(self.config()).await
     }
+}
+
+const CONFIG_LIST_CREDENTIALS: [&str; 5] = [
+    "sonarrApikey",
+    "radarrApikey",
+    "tmdbApikey",
+    "qbittorrentPassword",
+    "transmissionPassword",
+];
+
+pub async fn prepare_config_list_rows(pool: &SqlitePool) {
+    for key in CONFIG_LIST_CREDENTIALS {
+        sqlx::query(r#"UPDATE system_config SET value = ? WHERE "key" = ?"#)
+            .bind(format!("synthetic-list-{key}"))
+            .bind(key)
+            .execute(pool)
+            .await
+            .unwrap();
+    }
+    sqlx::query(
+        r#"UPDATE system_config SET value = 'http://127.0.0.1:8989' WHERE "key" = 'sonarrUrl'"#,
+    )
+    .execute(pool)
+    .await
+    .unwrap();
+}
+
+pub fn assert_config_list_rows(masked: &std::process::Output, revealed: &std::process::Output) {
+    for output in [masked, revealed] {
+        assert!(output.status.success());
+        assert!(!String::from_utf8_lossy(&output.stderr).contains("synthetic-list-"));
+    }
+    assert!(!String::from_utf8_lossy(&masked.stdout).contains("synthetic-list-"));
+    let rows: Vec<Value> = serde_json::from_slice(&masked.stdout).unwrap();
+    let mut expected: Vec<Value> = serde_json::from_slice(&revealed.stdout).unwrap();
+    for key in CONFIG_LIST_CREDENTIALS {
+        let row = expected.iter_mut().find(|row| row["key"] == key).unwrap();
+        assert!(
+            row["value"] == format!("synthetic-list-{key}"),
+            "missing revealed {key}"
+        );
+        row["value"] = Value::from("********");
+    }
+
+    // Compare whole rows, including order and metadata, without dumping values on failure.
+    assert!(rows == expected, "only the credential values should differ");
+    assert!(
+        rows.iter()
+            .any(|row| row["key"] == "sonarrUrl" && row["value"] == "http://127.0.0.1:8989")
+    );
 }
 
 pub struct HttpResult {

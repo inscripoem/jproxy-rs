@@ -257,6 +257,40 @@ async fn config_commands_mask_secrets_unless_revealed() {
 }
 
 #[tokio::test]
+async fn config_list_json_masks_secrets_offline_and_preserves_rows() {
+    let dir = tempdir().unwrap();
+    let database = dir.path().join("jproxy.db");
+    let pool = jproxy_rs::db::connect(&database).await.unwrap();
+    common::prepare_config_list_rows(&pool).await;
+    pool.close().await;
+
+    let masked = run_cli(&database, &["config", "list", "--json"], None);
+    let revealed = run_cli(&database, &["config", "list", "--json", "--reveal"], None);
+    common::assert_config_list_rows(&masked, &revealed);
+}
+
+#[tokio::test]
+async fn config_list_json_preserves_empty_and_missing_credentials() {
+    let env = TestEnv::start().await;
+    env.exec(
+        r#"UPDATE system_config SET value = '' WHERE "key" = 'sonarrApikey';
+           UPDATE system_config SET value = NULL WHERE "key" = 'radarrApikey';"#,
+    )
+    .await;
+
+    let output = run_cli(
+        &env.db_path,
+        &["--offline", "config", "list", "--json"],
+        None,
+    );
+    assert!(output.status.success());
+    let rows: Vec<serde_json::Value> = serde_json::from_slice(&output.stdout).unwrap();
+    let row = |key: &str| rows.iter().find(|row| row["key"] == key).unwrap();
+    assert!(row("sonarrApikey")["value"] == "");
+    assert!(row("radarrApikey").get("value").is_none());
+}
+
+#[tokio::test]
 async fn config_set_reads_from_a_file_and_rejects_unknown_keys() {
     let dir = tempdir().unwrap();
     let database = dir.path().join("jproxy.db");

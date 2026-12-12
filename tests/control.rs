@@ -912,6 +912,28 @@ async fn cli_covers_the_admin_command_surface() {
 }
 
 #[tokio::test]
+async fn online_config_list_json_masks_secrets_unless_revealed() {
+    let env = TestEnv::start().await;
+    common::prepare_config_list_rows(&env.pool().await).await;
+    let harness = Harness::start(env.config()).await;
+    let list = |args| {
+        cli_async(
+            harness.socket().to_path_buf(),
+            harness.token_file().to_path_buf(),
+            args,
+            None,
+        )
+    };
+
+    let mut args = vec!["--json".into(), "config".into(), "list".into()];
+    let masked = list(args.clone()).await;
+    args.push("--reveal".into());
+    let revealed = list(args).await;
+    common::assert_config_list_rows(&masked, &revealed);
+    harness.stop().await;
+}
+
+#[tokio::test]
 async fn offline_config_remains_available_without_a_server() {
     let dir = tempdir().unwrap();
     let database = dir.path().join("jproxy.db");

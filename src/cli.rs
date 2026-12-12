@@ -6,7 +6,7 @@
 //! inspection), which is announced on stderr.
 //!
 //! Results go to stdout, progress and logs go to stderr. Credentials are read
-//! from stdin or a file and are never accepted in argv, printed, or logged.
+//! from stdin or a file. Configuration output masks them unless `--reveal` is set.
 
 use std::collections::{HashMap, HashSet};
 use std::io::Read;
@@ -1073,39 +1073,40 @@ async fn config_set(global: &Global, args: &[String]) -> Result<()> {
 async fn config_list(global: &Global, args: &[String]) -> Result<()> {
     let parsed = Parsed::parse(args, &[])?;
     parsed.ensure_only(&["--reveal"], &[])?;
-    if let Some(target) = online_or_offline(global)? {
-        let client = ControlClient::new(&target, global)?;
-        let rows: Vec<Value> = client.get_json("/api/system/config/query").await?;
-        if global.json {
-            println!("{}", serde_json::to_string_pretty(&rows)?);
-            return Ok(());
-        }
-        for row in rows {
-            let key = row.get("key").and_then(Value::as_str).unwrap_or_default();
-            let value = row.get("value").and_then(Value::as_str).unwrap_or_default();
-            if !parsed.flag("--reveal") && config::is_secret_system_config_key(key) {
-                println!("{key}={}", masked(value));
-            } else {
-                println!("{key}={value}");
+    let mut rows: Vec<admin_db::SystemConfigRecord> =
+        if let Some(target) = online_or_offline(global)? {
+            let client = ControlClient::new(&target, global)?;
+            client.get_json("/api/system/config/query").await?
+        } else {
+            let pool = open_pool().await?;
+            admin_db::query_system_config(&pool).await?
+        };
+    if !parsed.flag("--reveal") {
+        for row in &mut rows {
+            if row
+                .key
+                .as_deref()
+                .is_some_and(config::is_secret_system_config_key)
+                && let Some(value) = &mut row.value
+            {
+                *value = masked(value).to_owned();
             }
         }
-        return Ok(());
     }
+    print_config_list(&rows, global.json)
+}
 
-    let pool = open_pool().await?;
-    let rows = admin_db::query_system_config(&pool).await?;
-    if global.json {
-        println!("{}", serde_json::to_string_pretty(&rows)?);
+fn print_config_list(rows: &[admin_db::SystemConfigRecord], json_output: bool) -> Result<()> {
+    if json_output {
+        println!("{}", serde_json::to_string_pretty(rows)?);
         return Ok(());
     }
     for row in rows {
-        let key = row.key.unwrap_or_default();
-        let value = row.value.unwrap_or_default();
-        if !parsed.flag("--reveal") && config::is_secret_system_config_key(&key) {
-            println!("{key}={}", masked(&value));
-        } else {
-            println!("{key}={value}");
-        }
+        println!(
+            "{}={}",
+            row.key.as_deref().unwrap_or_default(),
+            row.value.as_deref().unwrap_or_default()
+        );
     }
     Ok(())
 }
