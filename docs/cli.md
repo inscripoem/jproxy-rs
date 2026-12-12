@@ -29,16 +29,16 @@ Use the [database setting names](configuration.md#database-settings) with
 `config`. Supply values via `--stdin` or `--file`. The commands read stored
 rows. An environment variable can override the value the server actually uses.
 
-In builds containing the masking fix, `config list` and `config list --json`
+Starting with v0.1.2, `config list` and `config list --json`
 both replace nonempty Sonarr, Radarr and TMDB API keys and qBittorrent and
 Transmission passwords with `********`. This applies online and offline.
 Empty strings stay empty and missing values stay omitted. Use `--reveal`
 only when you intend to display the stored values. Keep that output private.
 
 > [!WARNING]
-> The published `v0.1.1` CLI predates this fix. Its JSON listing can expose
-> credentials even without `--reveal`. Use plain `config list` with that
-> release. Masking is performed by the CLI, so check the binary you run.
+> The v0.1.1 CLI can expose credentials in JSON even without `--reveal`.
+> Until you upgrade, use plain `config list`. If you run a separate CLI
+> outside the container, upgrade that binary too.
 
 Online `config get`, `list` and `set` read the same settings as the web UI.
 That read can trigger a Sonarr rename. Online `config set` sends the full

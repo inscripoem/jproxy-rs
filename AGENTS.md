@@ -287,8 +287,8 @@ gitignored. Never force-add them.
   Preserve non-zero failure exits, masking of secret `system_config` values
   unless `--reveal` is passed, and `--yes` for destructive operations.
   Cover both text and JSON listings online and offline with synthetic data.
-  The published v0.1.1 CLI predates the JSON masking fix. Never capture
-  its JSON listing from a real database. See [CLI precautions](docs/cli.md#configuration-and-diagnostics).
+  The CLI masks JSON listings starting with v0.1.2. Never capture a v0.1.1
+  JSON listing from a real database. See [CLI precautions](docs/cli.md#configuration-and-diagnostics).
 
 ## Git and scope
 

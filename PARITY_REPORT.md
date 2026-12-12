@@ -13,6 +13,7 @@ stages. Use this section for the released behavior.
 | --- | --- | --- |
 | [v0.1.0](https://github.com/inscripoem/jproxy-rs/releases/tag/v0.1.0) | Proxy, synchronization, downloaders, admin UI, API and local CLI | `56bda5c`, 176 tests, 12 of 12 live query comparisons matched |
 | [v0.1.1](https://github.com/inscripoem/jproxy-rs/releases/tag/v0.1.1) | Updated admin branding, project links and attribution | `c40b382`, 176 tests, [UI comparison](admin-ui/README.md#pin-verification) |
+| [v0.1.2](https://github.com/inscripoem/jproxy-rs/releases/tag/v0.1.2) | CLI JSON credential masking, bilingual quick starts and operator guides | `51aa5b7`, `b5d74cd`, 179 tests, [masking checks](#cli-configuration-masking) |
 
 **Limits of the evidence.** The live comparison covered search queries.
 The [sync check](#live-read-only-sync-check-2026-11-03) used a local
@@ -29,7 +30,7 @@ cutover.
 | Settings require a restart and only get syntax checks | [Saving settings](docs/api.md#saving-settings) probes services and reloads settings. Environment overrides keep precedence. |
 | Version checks use the Java project and pages can restart at page one | The service checks its own release tag and [returns empty pages](docs/api.md#pagination) for valid out-of-range requests. |
 | All CLI commands open SQLite | The [online CLI](docs/cli.md#connections-and-exit-codes) uses a Unix socket. Account recovery stays offline. |
-| Configuration listings mask sensitive values | Normal text output masks the supported sensitive fields. The v0.1.1 JSON listing can expose stored values. See the [subsequent fix](#cli-configuration-masking). |
+| The v0.1.1 JSON listing can expose credentials | [v0.1.2](#cli-configuration-masking) masks the five sensitive fields in text and JSON output by default. |
 | The early admin package was copied from Java | The [UI build](admin-ui/README.md) uses pinned Vue source and a branding patch. |
 
 The [migration guide](docs/migration.md#differences-worth-checking) lists
@@ -76,6 +77,7 @@ These commits are now in the release history.
 - `280c3c8` — container publishing workflow.
 - `5630a4f`, `7c9c3b7` and `412a566` — UI branding, links and display name.
 - `c40b382` — v0.1.1 release metadata.
+- `51aa5b7` and `b5d74cd` — CLI masking fix and documentation for v0.1.2.
 
 ## Historical test records
 
@@ -753,7 +755,7 @@ under [release status](#release-status) remain open.
 
 ## CLI configuration masking
 
-**Unreleased change after v0.1.1, 2026-12-13.** In [commit `51aa5b7`](https://github.com/inscripoem/jproxy-rs/commit/51aa5b76565cbe85394aae9c7e57f746a5d30d56),
+**Released in v0.1.2.** In [commit `51aa5b7`](https://github.com/inscripoem/jproxy-rs/commit/51aa5b76565cbe85394aae9c7e57f746a5d30d56),
 the [CLI](src/cli.rs#L1073-L1112) applies the same masking policy to rows received over the Unix socket
 and rows read from SQLite before formatting text or JSON. Only `--reveal`
 opts out. This change affects CLI output only. It leaves the admin API and

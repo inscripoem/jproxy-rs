@@ -6,7 +6,8 @@ The 0.1.x goal is to preserve the behavior of Java JProxy 3.4.7. The proxy,
 sync jobs, downloaders, admin UI and command line shipped together in
 [v0.1.0](https://github.com/inscripoem/jproxy-rs/releases/tag/v0.1.0).
 [v0.1.1](https://github.com/inscripoem/jproxy-rs/releases/tag/v0.1.1)
-updated the admin UI branding. Both releases are on `main`.
+updated the admin UI branding. [v0.1.2](https://github.com/inscripoem/jproxy-rs/releases/tag/v0.1.2)
+fixes credential masking in CLI JSON listings.
 
 **Live acceptance is partial.** The recorded query comparison passed all
 12 cases. The project still lacks a live comparison of sync writes, admin
@@ -57,9 +58,9 @@ Both implementations now contact downloaders directly.
 | Compare live Torznab queries | 12 of 12 matched in the [v0.1.0 comparison](https://github.com/inscripoem/jproxy-rs/releases/tag/v0.1.0). |
 | Compare sync writes | A [read-only source check](PARITY_REPORT.md#live-read-only-sync-check-2026-11-03) wrote to a local copy. A comparison of Java and Rust writes remains open. |
 | Compare admin and downloader operations | Local tests cover login, edits, session handling and renames. Live comparisons remain open. |
-| Run the Rust checks | [v0.1.1](https://github.com/inscripoem/jproxy-rs/releases/tag/v0.1.1) passed formatting, Clippy with all targets and warnings denied, 176 tests and the release build. |
+| Run the Rust checks | [v0.1.2](https://github.com/inscripoem/jproxy-rs/releases/tag/v0.1.2) passed formatting, Clippy with all targets and warnings denied, 179 tests and the release build. |
 | Measure idle, post-sync and query memory | [Initial measurements](PARITY_REPORT.md#resource-measurements) cover all three. The [complete service](PARITY_REPORT.md#resource-measurements-4) used 11.8 MB idle and 21.5 MB under simulated query load. |
-| Keep credentials out of logs, fixtures and test output | Use synthetic data and the [CLI precautions](docs/cli.md#configuration-and-diagnostics). The [JSON masking fix](PARITY_REPORT.md#cli-configuration-masking) is newer than the published v0.1.1 CLI. |
+| Keep credentials out of logs, fixtures and test output | Use synthetic data and the [CLI precautions](docs/cli.md#configuration-and-diagnostics). The [JSON masking fix](PARITY_REPORT.md#cli-configuration-masking) shipped in v0.1.2. |
 | Record changes and review the report before merging extra features | The [report](PARITY_REPORT.md) records the implementation and tests. Release tags establish what shipped. They do not establish who reviewed it. |
 
 ## Process
