@@ -211,6 +211,45 @@ async fn transmission_login_captures_session_and_renames_path() {
 }
 
 #[tokio::test]
+async fn transmission_rename_preserves_bcp47_subtitle_extension() {
+    let mock = MockHttp::start().await;
+    mock.route_sequence(
+        "POST",
+        "/transmission/rpc",
+        vec![
+            MockHttpReply::status(409).with_header("X-Transmission-Session-Id", TR_SESSION),
+            MockHttpReply::json(
+                r#"{"arguments":{"torrents":[{"name":"Old Show.zh-Hans-CN.srt"}]}}"#,
+            ),
+            MockHttpReply::json(r#"{"result":"success"}"#),
+        ],
+    );
+
+    let state = state_with_downloaders(None, Some(&mock)).await;
+    assert!(
+        state
+            .downloaders
+            .transmission
+            .login_with(&transmission_url(&mock), TR_USER, TR_PASSWORD)
+            .await
+    );
+    assert!(
+        state
+            .downloaders
+            .transmission
+            .rename("abcdef", "New: Show")
+            .await
+            .unwrap()
+    );
+
+    let requests = mock.requests_for("POST", "/transmission/rpc");
+    let rename = &requests[2];
+    assert!(rename.body.contains("torrent-rename-path"));
+    assert!(rename.body.contains(r#""path":"Old Show.zh-Hans-CN.srt""#));
+    assert!(rename.body.contains(r#""name":"New_ Show.zh-Hans-CN.srt""#));
+}
+
+#[tokio::test]
 async fn transmission_relogins_after_409_and_retries_once() {
     let mock = MockHttp::start().await;
     mock.route_sequence(

@@ -89,7 +89,7 @@ async fn sonarr_rename_renames_torrent_and_files() {
         "GET",
         "/api/v2/torrents/files",
         MockHttpReply::json(
-            r#"[{"name":"Old/Show.S01E02.1080p.mkv"},{"name":"Old/Show.S01E02.srt"}]"#,
+            r#"[{"name":"Old/Show.S01E02.1080p.mkv"},{"name":"Old/Show.S01E02.srt"},{"name":"Old/Show.S01E02.zh-CN.srt"},{"name":"Old/Show.S01E02.zh-Hans-CN.srt"},{"name":"Old/Show.S01E02.es-419.srt"}]"#,
         ),
     );
     env.qb.route(
@@ -106,7 +106,7 @@ async fn sonarr_rename_renames_torrent_and_files() {
     assert!(!report.skipped);
     assert_eq!(report.history_items, 2);
     assert_eq!(report.renamed_torrents, 1, "Sonarr deduplicates hashes");
-    assert_eq!(report.renamed_files, 2);
+    assert_eq!(report.renamed_files, 5);
     assert_eq!(report.errors, 0);
 
     let history = env.arr.requests_for("GET", "/api/v3/history/since");
@@ -129,7 +129,7 @@ async fn sonarr_rename_renames_torrent_and_files() {
     assert!(files[0].query.contains("hash=abcdef"));
 
     let renamed = env.qb.requests_for("POST", "/api/v2/torrents/renameFile");
-    assert_eq!(renamed.len(), 2);
+    assert_eq!(renamed.len(), 5);
     assert_eq!(
         renamed[0].form_value("oldPath").as_deref(),
         Some("Old/Show.S01E02.1080p.mkv")
@@ -141,6 +141,18 @@ async fn sonarr_rename_renames_torrent_and_files() {
     assert_eq!(
         renamed[1].form_value("newPath").as_deref(),
         Some("Test Show S01E02 1080p/S01E02.1.srt")
+    );
+    assert_eq!(
+        renamed[2].form_value("newPath").as_deref(),
+        Some("Test Show S01E02 1080p/S01E02.zh-CN.srt")
+    );
+    assert_eq!(
+        renamed[3].form_value("newPath").as_deref(),
+        Some("Test Show S01E02 1080p/S01E02.zh-Hans-CN.srt")
+    );
+    assert_eq!(
+        renamed[4].form_value("newPath").as_deref(),
+        Some("Test Show S01E02 1080p/S01E02.es-419.srt")
     );
 }
 
@@ -233,7 +245,9 @@ async fn radarr_rename_renames_torrent_and_files() {
     env.qb.route(
         "GET",
         "/api/v2/torrents/files",
-        MockHttpReply::json(r#"[{"name":"Old/Movie.2024.mkv"},{"name":"Old/Movie.2024.srt"}]"#),
+        MockHttpReply::json(
+            r#"[{"name":"Old/Movie.2024.mkv"},{"name":"Old/Movie.2024.srt"},{"name":"Old/Movie.2024.en.srt"},{"name":"Old/Movie.2024.zh-Hans-CN.srt"}]"#,
+        ),
     );
     env.qb.route(
         "POST",
@@ -245,7 +259,7 @@ async fn radarr_rename_renames_torrent_and_files() {
     let report = radarr_rename_once(&env.state).await.unwrap();
     assert_eq!(report.history_items, 1);
     assert_eq!(report.renamed_torrents, 1);
-    assert_eq!(report.renamed_files, 2);
+    assert_eq!(report.renamed_files, 4);
     assert_eq!(report.errors, 0);
 
     let rename = env.qb.requests_for("POST", "/api/v2/torrents/rename");
@@ -256,6 +270,7 @@ async fn radarr_rename_renames_torrent_and_files() {
     );
 
     let renamed = env.qb.requests_for("POST", "/api/v2/torrents/renameFile");
+    assert_eq!(renamed.len(), 4);
     assert_eq!(
         renamed[0].form_value("newPath").as_deref(),
         Some("Movie Title 2024/Movie Title 2024.mkv")
@@ -263,6 +278,14 @@ async fn radarr_rename_renames_torrent_and_files() {
     assert_eq!(
         renamed[1].form_value("newPath").as_deref(),
         Some("Movie Title 2024/Movie Title 2024.1.srt")
+    );
+    assert_eq!(
+        renamed[2].form_value("newPath").as_deref(),
+        Some("Movie Title 2024/Movie Title 2024.en.srt")
+    );
+    assert_eq!(
+        renamed[3].form_value("newPath").as_deref(),
+        Some("Movie Title 2024/Movie Title 2024.zh-Hans-CN.srt")
     );
 }
 

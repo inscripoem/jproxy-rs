@@ -463,6 +463,75 @@ async fn tmdb_save_reuses_tmdb_id_and_query_adds_clean_title() {
 }
 
 #[tokio::test]
+async fn tmdb_save_with_new_explicit_id_inserts_and_updates() {
+    let env = TestEnv::start().await;
+    let router = env.router_with(auth_config(&env, false)).await;
+    let token = login(&router, "Anonymous", "Anonymous").await.body;
+
+    let save = post_json_auth(
+        &router,
+        "/api/tmdb/title/save",
+        &token,
+        &json!({
+            "id": 50,
+            "tvdbId": 81189,
+            "tmdbId": 100,
+            "language": "ja-JP",
+            "title": "ジャッキー・チェン"
+        })
+        .to_string(),
+    )
+    .await;
+    assert_eq!(save.status, 200);
+
+    let page = get_auth(&router, "/api/tmdb/title/query?tvdbId=81189", &token).await;
+    let page: Value = serde_json::from_str(&page.body).unwrap();
+    assert_eq!(page["total"], 1);
+    let row = &page["list"][0];
+    assert_eq!(row["id"], 50);
+    assert_eq!(row["tvdbId"], 81189);
+    assert_eq!(row["tmdbId"], 100);
+    assert_eq!(row["language"], "ja-JP");
+    assert_eq!(row["title"], "ジャッキー・チェン");
+
+    let update = post_json_auth(
+        &router,
+        "/api/tmdb/title/save",
+        &token,
+        &json!({
+            "id": 50,
+            "tvdbId": 81189,
+            "tmdbId": 101,
+            "language": "zh-TW",
+            "title": "更新標題"
+        })
+        .to_string(),
+    )
+    .await;
+    assert_eq!(update.status, 200);
+    let page = get_auth(&router, "/api/tmdb/title/query?tvdbId=81189", &token).await;
+    let page: Value = serde_json::from_str(&page.body).unwrap();
+    assert_eq!(page["total"], 1);
+    assert_eq!(page["list"][0]["id"], 50);
+    assert_eq!(page["list"][0]["tmdbId"], 101);
+    assert_eq!(page["list"][0]["language"], "zh-TW");
+    assert_eq!(page["list"][0]["title"], "更新標題");
+
+    let invalid = post_json_auth(
+        &router,
+        "/api/tmdb/title/save",
+        &token,
+        &json!({"id": 51, "language": "en", "title": "Missing tvdbId"}).to_string(),
+    )
+    .await;
+    assert_eq!(invalid.status, 500);
+    let page = get_auth(&router, "/api/tmdb/title/query?tvdbId=81189", &token).await;
+    let page: Value = serde_json::from_str(&page.body).unwrap();
+    assert_eq!(page["total"], 1);
+    assert_eq!(page["list"][0]["id"], 50);
+}
+
+#[tokio::test]
 async fn rule_test_applies_regex_and_offset() {
     let env = TestEnv::start().await;
     let router = env.router_with(auth_config(&env, false)).await;

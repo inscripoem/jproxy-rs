@@ -726,16 +726,27 @@ mod tests {
     }
 
     #[test]
-    fn subtitle_extensions_are_numbered_like_java() {
+    fn subtitle_extensions_preserve_bcp47_and_number_plain() {
         let mut subtitle_no = 1;
         assert_eq!(numbered_extension(".mkv", &mut subtitle_no), ".mkv");
         assert_eq!(subtitle_no, 1);
         assert_eq!(numbered_extension(".srt", &mut subtitle_no), ".1.srt");
-        assert_eq!(
-            numbered_extension(".zh-CN.srt", &mut subtitle_no),
-            ".zh-CN.srt"
-        );
         assert_eq!(subtitle_no, 2);
+        assert_eq!(numbered_extension(".ass", &mut subtitle_no), ".2.ass");
+        assert_eq!(subtitle_no, 3);
+        for tagged in [
+            ".zh-CN.srt",
+            ".zh-Hans-CN.srt",
+            ".zh-Hant.srt",
+            ".en-US.srt",
+            ".es-419.srt",
+            ".sr-Latn-RS.srt",
+            ".de-CH-1901.srt",
+            ".forced.srt",
+        ] {
+            assert_eq!(numbered_extension(tagged, &mut subtitle_no), tagged);
+        }
+        assert_eq!(subtitle_no, 3);
     }
 
     #[test]

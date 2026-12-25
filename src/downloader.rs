@@ -18,15 +18,38 @@ use serde_json::{Value, json};
 use tokio::sync::Mutex;
 use tracing::debug;
 
-/// Java `Common.VIDEO_AND_SUBTITLE_EXTENSION_REGEX`.
+/// BCP-47 language tag without extensions/private-use subtags.
+///
+/// Supports language, extlang, script, region and variant subtags such as
+/// `zh-CN`, `zh-Hans-CN`, `en-US`, `es-419`, `sr-Latn-RS` and `de-CH-1901`.
+/// Emby recognizes these tags in external subtitle file names.
+const BCP47_LANGUAGE_TAG: &str = concat!(
+    "(?:",
+    "[A-Za-z]{2,3}(?:-[A-Za-z]{3}){0,3}",
+    "|[A-Za-z]{4}",
+    "|[A-Za-z]{5,8}",
+    ")",
+    "(?:-[A-Za-z]{4})?",
+    "(?:-(?:[A-Za-z]{2}|[0-9]{3}))?",
+    "(?:-(?:[A-Za-z0-9]{5,8}|[0-9][A-Za-z0-9]{3}))*"
+);
+
+/// Video and subtitle file extensions.
+///
+/// Java's `Common.VIDEO_AND_SUBTITLE_EXTENSION_REGEX` only captures the plain
+/// subtitle extension (`...zh-CN.srt` -> `.srt`). This version deliberately
+/// preserves a BCP-47 language tag as part of the subtitle extension so the
+/// renamed file keeps the language information Emby reads.
 pub static VIDEO_AND_SUBTITLE_EXTENSION_REGEX: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(
-        r"(\.(mp4|avi|wmv|flv|mov|mkv|webm|mpg|mpeg|3gp|iso|ts|([-_a-zA-Z]{2,5}\.|)ass|([-_a-zA-Z]{2,5}\.|)srt|([-_a-zA-Z]{2,5}\.|)ssa|([-_a-zA-Z]{2,5}\.|)idx|([-_a-zA-Z]{2,5}\.|)sub))$",
-    )
-    .expect("static regex")
+    let subtitle = format!("(?:{BCP47_LANGUAGE_TAG}\\.)?(?:ass|srt|ssa|idx|sub)");
+    let pattern = format!(r"(\.(?:mp4|avi|wmv|flv|mov|mkv|webm|mpg|mpeg|3gp|iso|ts|{subtitle}))$");
+    Regex::new(&pattern).expect("static regex")
 });
 
 /// Java `Common.SUBTITLE_EXTENSION_REGEX`.
+///
+/// Subtitle numbering still applies only to plain subtitle extensions, not to
+/// BCP-47 language-tagged extensions captured by the regex above.
 pub static SUBTITLE_EXTENSION_REGEX: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"(\.(ass|srt|ssa|idx|sub))$").expect("static regex"));
 
@@ -511,29 +534,42 @@ mod tests {
     use super::*;
 
     #[test]
-    fn extension_regex_matches_java_shapes() {
-        assert_eq!(
-            VIDEO_AND_SUBTITLE_EXTENSION_REGEX
-                .captures("Show.S01E02.1080p.mkv")
-                .and_then(|captures| captures.get(1))
-                .map(|value| value.as_str()),
-            Some(".mkv")
-        );
-        assert_eq!(
-            VIDEO_AND_SUBTITLE_EXTENSION_REGEX
-                .captures("Show.S01E02.zh-CN.srt")
-                .and_then(|captures| captures.get(1))
-                .map(|value| value.as_str()),
-            Some(".zh-CN.srt")
-        );
-        assert!(
-            VIDEO_AND_SUBTITLE_EXTENSION_REGEX
-                .captures("Show.S01E02")
-                .is_none()
-        );
+    fn extension_regex_preserves_video_and_bcp47_subtitle_extensions() {
+        for (name, expected) in [
+            ("Show.S01E02.1080p.mkv", ".mkv"),
+            ("Show.S01E02.zh-CN.srt", ".zh-CN.srt"),
+            ("Show.S01E02.zh-Hans-CN.srt", ".zh-Hans-CN.srt"),
+            ("Show.S01E02.es-419.srt", ".es-419.srt"),
+            ("Show.S01E02.en.srt", ".en.srt"),
+            ("Show.S01E02.eng.srt", ".eng.srt"),
+            ("Show.S01E02.zh-Hans.ass", ".zh-Hans.ass"),
+            ("Show.S01E02.forced.srt", ".forced.srt"),
+            ("Show.S01E02.chinese.srt", ".chinese.srt"),
+        ] {
+            assert_eq!(
+                VIDEO_AND_SUBTITLE_EXTENSION_REGEX
+                    .captures(name)
+                    .and_then(|captures| captures.get(1))
+                    .map(|value| value.as_str()),
+                Some(expected),
+                "extension for {name}"
+            );
+        }
+        for (name, expected) in [
+            ("Show.S01E02.1080p.srt", Some(".srt")),
+            ("Show.S01E02.x.srt", Some(".srt")),
+            ("Show.S01E02", None),
+        ] {
+            assert_eq!(
+                VIDEO_AND_SUBTITLE_EXTENSION_REGEX
+                    .captures(name)
+                    .and_then(|captures| captures.get(1))
+                    .map(|value| value.as_str()),
+                expected,
+                "extension for {name}"
+            );
+        }
         assert!(SUBTITLE_EXTENSION_REGEX.is_match(".srt"));
-        // Java compiles the same regex for `String.matches`, which requires a
-        // full match; the raw regex itself is deliberately unanchored.
         assert!(SUBTITLE_EXTENSION_REGEX.is_match(".zh-CN.srt"));
     }
 }

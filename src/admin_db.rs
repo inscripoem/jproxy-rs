@@ -966,7 +966,7 @@ pub async fn save_tmdb_title(pool: &SqlitePool, title: &TmdbTitleSave) -> Result
                    tmdb_id = COALESCE(?, tmdb_id), language = COALESCE(?, language), \
                    title = COALESCE(?, title), valid_status = COALESCE(?, valid_status), \
                    update_time = DATETIME(CURRENT_TIMESTAMP, 'localtime') WHERE id = ?";
-        sqlx::query(sql)
+        let outcome = sqlx::query(sql)
             .bind(title.tvdb_id)
             .bind(title.tmdb_id)
             .bind(&title.language)
@@ -975,21 +975,52 @@ pub async fn save_tmdb_title(pool: &SqlitePool, title: &TmdbTitleSave) -> Result
             .bind(id)
             .execute(pool)
             .await?;
-    } else {
-        let tvdb_id = title.tvdb_id.context("tvdbId is required")?;
-        let language = title.language.clone().context("language is required")?;
-        let title_text = title.title.clone().context("title is required")?;
-        sqlx::query(
-            "INSERT INTO tmdb_title (tvdb_id, tmdb_id, language, title, valid_status) \
-             VALUES (?, ?, ?, ?, COALESCE(?, 1))",
-        )
-        .bind(tvdb_id)
-        .bind(title.tmdb_id)
-        .bind(language)
-        .bind(title_text)
-        .bind(title.valid_status)
-        .execute(pool)
-        .await?;
+        if outcome.rows_affected() > 0 {
+            return Ok(());
+        }
+        // MyBatis-Plus `saveOrUpdate` inserts when a supplied id does not exist.
+        insert_tmdb_title(pool, title, Some(id)).await?;
+        return Ok(());
+    }
+    insert_tmdb_title(pool, title, None).await
+}
+
+async fn insert_tmdb_title(
+    pool: &SqlitePool,
+    title: &TmdbTitleSave,
+    explicit_id: Option<i64>,
+) -> Result<()> {
+    let tvdb_id = title.tvdb_id.context("tvdbId is required")?;
+    let language = title.language.clone().context("language is required")?;
+    let title_text = title.title.clone().context("title is required")?;
+    match explicit_id {
+        Some(id) => {
+            sqlx::query(
+                "INSERT INTO tmdb_title (id, tvdb_id, tmdb_id, language, title, valid_status) \
+                 VALUES (?, ?, ?, ?, ?, COALESCE(?, 1))",
+            )
+            .bind(id)
+            .bind(tvdb_id)
+            .bind(title.tmdb_id)
+            .bind(language)
+            .bind(title_text)
+            .bind(title.valid_status)
+            .execute(pool)
+            .await?;
+        }
+        None => {
+            sqlx::query(
+                "INSERT INTO tmdb_title (tvdb_id, tmdb_id, language, title, valid_status) \
+                 VALUES (?, ?, ?, ?, COALESCE(?, 1))",
+            )
+            .bind(tvdb_id)
+            .bind(title.tmdb_id)
+            .bind(language)
+            .bind(title_text)
+            .bind(title.valid_status)
+            .execute(pool)
+            .await?;
+        }
     }
     Ok(())
 }
