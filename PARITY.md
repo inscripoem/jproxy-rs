@@ -7,12 +7,29 @@ sync jobs, downloaders, admin UI and command line shipped together in
 [v0.1.0](https://github.com/inscripoem/jproxy-rs/releases/tag/v0.1.0).
 [v0.1.1](https://github.com/inscripoem/jproxy-rs/releases/tag/v0.1.1)
 updated the admin UI branding. [v0.1.2](https://github.com/inscripoem/jproxy-rs/releases/tag/v0.1.2)
-fixes credential masking in CLI JSON listings.
+fixed credential masking in CLI JSON listings.
+[v0.1.3](https://github.com/inscripoem/jproxy-rs/releases/tag/v0.1.3) closed
+the parity work: it fixes the explicit-id TMDB insert and records BCP-47
+subtitle tag preservation as an accepted deviation.
 
-**Live acceptance is partial.** The recorded query comparison passed all
-12 cases. The project still lacks a live comparison of sync writes, admin
-changes and downloader operations. See [Acceptance](#acceptance) before
-using the release as a replacement for a running Java instance.
+**Project closed on 2026-12-25.** Acceptance rests on three records:
+
+- All 12 live query comparisons matched in the
+  [v0.1.0 comparison](https://github.com/inscripoem/jproxy-rs/releases/tag/v0.1.0).
+- The [sandbox A/B comparison](PARITY_REPORT.md#sandbox-ab-comparison-2026-12-23)
+  against Java v3.4.7 matched sync writes, admin operations and Torznab
+  proxying on synthetic mocks. Its two findings are closed in v0.1.3; the
+  remaining differences are documented pagination, error-body, error-text and
+  XML serialization cases.
+- The NAS ran jproxy-rs in production from 2026-11-03: v0.1.1 without
+  restarts until 2026-12-23, then v0.1.2 and v0.1.3. The v0.1.3 upgrade on
+  2026-12-25 followed a timestamped SQLite backup; `/health` reports `0.1.3`
+  and `database: ok`, with `RestartCount=0` and scheduled syncs continuing.
+
+No A/B ran against the NAS services or real downloaders. Running both
+implementations side by side against the live library would duplicate renames
+and database writes without adding evidence, so production presence plus the
+sandbox comparison is the accepted basis. See [Acceptance](#acceptance).
 
 ## Scope
 
@@ -55,11 +72,12 @@ Both implementations now contact downloaders directly.
 | Criterion | Recorded result |
 | --- | --- |
 | Compare the feature set with the Java source | [Source review](PARITY_REPORT.md#strict-java-source-alignment-phase-2026-11-03) and subsequent fixes are recorded. |
-| Compare live Torznab queries | 12 of 12 matched in the [v0.1.0 comparison](https://github.com/inscripoem/jproxy-rs/releases/tag/v0.1.0). |
-| Compare sync writes | A [read-only source check](PARITY_REPORT.md#live-read-only-sync-check-2026-11-03) wrote to a local copy. A comparison of Java and Rust writes remains open. |
-| Compare admin and downloader operations | Local tests cover login, edits, session handling and renames. Live comparisons remain open. |
-| Run the Rust checks | [v0.1.2](https://github.com/inscripoem/jproxy-rs/releases/tag/v0.1.2) passed formatting, Clippy with all targets and warnings denied, 179 tests and the release build. |
-| Measure idle, post-sync and query memory | [Initial measurements](PARITY_REPORT.md#resource-measurements) cover all three. The [complete service](PARITY_REPORT.md#resource-measurements-4) used 11.8 MB idle and 21.5 MB under simulated query load. |
+| Compare live Torznab queries | 12 of 12 matched in the [v0.1.0 comparison](https://github.com/inscripoem/jproxy-rs/releases/tag/v0.1.0). The [2026-12-23 sandbox comparison](PARITY_REPORT.md#sandbox-ab-comparison-2026-12-23) also matched Sonarr and Radarr responses semantically on synthetic mocks. |
+| Compare sync writes | A [read-only source check](PARITY_REPORT.md#live-read-only-sync-check-2026-11-03) wrote to a local copy. The [sandbox A/B](PARITY_REPORT.md#sandbox-ab-comparison-2026-12-23) matched initial and upsert title/rule sync, TMDB lookup, upstream requests and stored rows between Java and Rust. |
+| Compare admin and downloader operations | The [sandbox A/B](PARITY_REPORT.md#sandbox-ab-comparison-2026-12-23) matched admin auth, config validation probes, cache and CRUD after fixing explicit-id TMDB inserts; downloader login and rename matched except BCP-47 subtitle-tag preservation, now an accepted documented deviation. |
+| Run in production on the NAS | `servarr-jproxy` ran v0.1.1 from 2026-11-03 to 2026-12-23 with zero restarts, then v0.1.2 and v0.1.3. The v0.1.3 upgrade on 2026-12-25 followed a timestamped backup; `/health` reports `0.1.3` and `database: ok`, `RestartCount=0`, and scheduled syncs continue. |
+| Run the Rust checks | [v0.1.3](https://github.com/inscripoem/jproxy-rs/releases/tag/v0.1.3) passed formatting, Clippy with all targets and warnings denied, 181 tests and the release build. [v0.1.2](https://github.com/inscripoem/jproxy-rs/releases/tag/v0.1.2) passed the same gates with 179 tests. |
+| Measure idle, post-sync and query memory | [Initial measurements](PARITY_REPORT.md#resource-measurements) cover all three. The [complete service](PARITY_REPORT.md#resource-measurements-4) used 11.8 MB idle and 21.5 MB under simulated query load. The [sandbox benchmark](PARITY_REPORT.md#sandbox-ab-comparison-2026-12-23) measured Java and Rust under the same load (`JAVA_OPTS=-Xms512m -Xmx512m`); see the report for per-stage MiB figures. |
 | Keep credentials out of logs, fixtures and test output | Use synthetic data and the [CLI precautions](docs/cli.md#configuration-and-diagnostics). The [JSON masking fix](PARITY_REPORT.md#cli-configuration-masking) shipped in v0.1.2. |
 | Record changes and review the report before merging extra features | The [report](PARITY_REPORT.md) records the implementation and tests. Release tags establish what shipped. They do not establish who reviewed it. |
 
@@ -75,4 +93,5 @@ environment for each result.
 Seek explicit operator approval before merging or publishing. Live checks
 that could change a library, settings or downloads require a separate,
 approved environment. A release or passing local tests alone cannot
-establish live acceptance.
+establish live acceptance. The 2026-12-25 close-out, the v0.1.3 release and
+the NAS upgrade were explicitly approved by the operator.

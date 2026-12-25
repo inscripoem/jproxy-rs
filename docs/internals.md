@@ -179,15 +179,24 @@ preview either job.
 Sonarr file names are formatted from the existing `season` and `episode` rules
 (priority order, offset applied) with the Java token fallback. A file whose name
 does not resolve to `SxxExx`/`Exx` keeps its original name. Radarr file names
-become the source title. Subtitle extensions are numbered `.1.srt`, `.2.srt`,
-and so on. If a file rename fails, that torrent's remaining file operations
+become the source title. Plain subtitle extensions are numbered `.1.srt`,
+`.2.srt`, and so on. A BCP-47 language-tagged subtitle extension is preserved
+instead: `.zh-CN.srt`, `.zh-Hans-CN.srt`, `.es-419.srt`, `.en.srt` and similar
+language/extlang/script/region/variant forms are kept as the extension so Emby
+can recognize the subtitle language. Because the BCP-47 grammar allows 5–8
+letter primary subtags, words such as `.forced.srt` or `.chinese.srt` are also
+preserved. This is an accepted deviation from Java, which treats only the
+trailing `.srt` and numbers every subtitle. BCP-47 extension/private-use
+subtags are not matched, and two files carrying the same tag are not
+re-numbered. If a file rename fails, that torrent's remaining file operations
 stop. The job continues with the next history item. JProxy-RS sends requests
 to the downloader and never edits the files directly.
 
-Transmission renames preserve the existing extension, replace `:` with `_`, and
-skip the RPC when the name is unchanged, the torrent name is unavailable, or
-the name equals the torrent hash. Transmission exposes no file-level rename in
-Java, so `RENAME_FILE` applies only to qBittorrent.
+Transmission renames preserve the existing extension (including a recognized
+BCP-47 language-tagged subtitle extension), replace `:` with `_`, and skip the
+RPC when the name is unchanged, the torrent name is unavailable, or the name
+equals the torrent hash. Transmission exposes no file-level rename in Java, so
+`RENAME_FILE` applies only to qBittorrent.
 
 A blank source title skips that item. A non-2xx response from qBittorrent
 fails the item. For Transmission, the client checks HTTP status only.

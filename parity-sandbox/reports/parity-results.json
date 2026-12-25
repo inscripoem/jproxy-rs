@@ -1,0 +1,1001 @@
+{
+  "generated_at": "2026-12-23T16:30:44",
+  "java_image": "luckypuppy514/jproxy:v3.4.7",
+  "rust_image": "jproxy-rs:parity-fix",
+  "results": [
+    {
+      "name": "initial sync upstream requests",
+      "outcome": "match",
+      "detail": "12 requests"
+    },
+    {
+      "name": "initial sync database rows",
+      "outcome": "match",
+      "detail": {
+        "system_config": 20,
+        "system_user": 1,
+        "sonarr_title": 9,
+        "radarr_title": 14,
+        "tmdb_title": 0,
+        "sonarr_rule": 92,
+        "radarr_rule": 40,
+        "sonarr_example": 0,
+        "radarr_example": 0
+      }
+    },
+    {
+      "name": "second /api/sonarr/title/sync rate-limited",
+      "outcome": "match",
+      "detail": "HTTP 400"
+    },
+    {
+      "name": "second /api/radarr/title/sync rate-limited",
+      "outcome": "match",
+      "detail": "HTTP 400"
+    },
+    {
+      "name": "clear cache before upsert (sonarr_title_sync_interval)",
+      "outcome": "match",
+      "detail": "HTTP 200"
+    },
+    {
+      "name": "clear cache before upsert (radarr_title_sync_interval)",
+      "outcome": "match",
+      "detail": "HTTP 200"
+    },
+    {
+      "name": "upsert sync upstream requests",
+      "outcome": "match",
+      "detail": "12 requests"
+    },
+    {
+      "name": "upsert sync database rows",
+      "outcome": "match",
+      "detail": {
+        "system_config": 20,
+        "system_user": 1,
+        "sonarr_title": 12,
+        "radarr_title": 19,
+        "tmdb_title": 0,
+        "sonarr_rule": 93,
+        "radarr_rule": 40,
+        "sonarr_example": 0,
+        "radarr_example": 0
+      }
+    },
+    {
+      "name": "on-demand proxy sonarr response (semantic XML)",
+      "outcome": "match",
+      "detail": "HTTP 200"
+    },
+    {
+      "name": "on-demand proxy sonarr XML serialization",
+      "outcome": "difference",
+      "detail": "semantic XML equal; only whitespace/attribute serialization differs"
+    },
+    {
+      "name": "on-demand proxy radarr response (semantic XML)",
+      "outcome": "match",
+      "detail": "HTTP 200"
+    },
+    {
+      "name": "on-demand proxy radarr XML serialization",
+      "outcome": "difference",
+      "detail": "semantic XML equal; only whitespace/attribute serialization differs"
+    },
+    {
+      "name": "on-demand upstream requests",
+      "outcome": "match",
+      "detail": "13 requests"
+    },
+    {
+      "name": "on-demand database rows (titles + TMDB)",
+      "outcome": "match",
+      "detail": {
+        "system_config": 20,
+        "system_user": 1,
+        "sonarr_title": 9,
+        "radarr_title": 14,
+        "tmdb_title": 4,
+        "sonarr_rule": 0,
+        "radarr_rule": 0,
+        "sonarr_example": 0,
+        "radarr_example": 0
+      }
+    },
+    {
+      "name": "Sonarr rename via config query",
+      "outcome": "known-difference",
+      "detail": "accepted BCP-47 subtitle extension deviation; Java numbered, Rust preserved"
+    },
+    {
+      "name": "Radarr scheduled rename (minute tick)",
+      "outcome": "known-difference",
+      "detail": "accepted BCP-47 subtitle extension deviation; Java numbered, Rust preserved"
+    },
+    {
+      "name": "isLoginEnabled",
+      "outcome": "match",
+      "detail": "HTTP 200"
+    },
+    {
+      "name": "login wrong password",
+      "outcome": "match",
+      "detail": "HTTP 400"
+    },
+    {
+      "name": "user info",
+      "outcome": "match",
+      "detail": "HTTP 200"
+    },
+    {
+      "name": "config/query authorized",
+      "outcome": "match",
+      "detail": "HTTP 200"
+    },
+    {
+      "name": "config author list",
+      "outcome": "match",
+      "detail": "HTTP 200"
+    },
+    {
+      "name": "config update valid",
+      "outcome": "match",
+      "detail": "HTTP 200"
+    },
+    {
+      "name": "config update valid probe statuses",
+      "outcome": "match"
+    },
+    {
+      "name": "config update invalid",
+      "outcome": "match",
+      "detail": "HTTP 200"
+    },
+    {
+      "name": "config update invalid probe statuses",
+      "outcome": "match"
+    },
+    {
+      "name": "config update restore",
+      "outcome": "match",
+      "detail": "HTTP 200"
+    },
+    {
+      "name": "config update restore probe statuses",
+      "outcome": "match"
+    },
+    {
+      "name": "cache clear sonarr_rule",
+      "outcome": "match",
+      "detail": "HTTP 200"
+    },
+    {
+      "name": "cache clear blank",
+      "outcome": "match",
+      "detail": "HTTP 400"
+    },
+    {
+      "name": "cache clear unknown",
+      "outcome": "match",
+      "detail": "HTTP 200"
+    },
+    {
+      "name": "cache clearAll",
+      "outcome": "match",
+      "detail": "HTTP 200"
+    },
+    {
+      "name": "logout",
+      "outcome": "match",
+      "detail": "HTTP 200"
+    },
+    {
+      "name": "user info after logout",
+      "outcome": "known-difference",
+      "detail": "status both 403; Java Spring error JSON body, Rust empty body"
+    },
+    {
+      "name": "sonarr rule sync",
+      "outcome": "match",
+      "detail": "HTTP 200"
+    },
+    {
+      "name": "radarr rule sync",
+      "outcome": "match",
+      "detail": "HTTP 200"
+    },
+    {
+      "name": "sonarr title sync",
+      "outcome": "match",
+      "detail": "HTTP 200"
+    },
+    {
+      "name": "radarr title sync",
+      "outcome": "match",
+      "detail": "HTTP 200"
+    },
+    {
+      "name": "tmdb title sync",
+      "outcome": "match",
+      "detail": "HTTP 200"
+    },
+    {
+      "name": "sonarr rule query page",
+      "outcome": "match",
+      "detail": "HTTP 200"
+    },
+    {
+      "name": "sonarr rule query token",
+      "outcome": "match",
+      "detail": "HTTP 200"
+    },
+    {
+      "name": "sonarr rule token list",
+      "outcome": "match",
+      "detail": "HTTP 200"
+    },
+    {
+      "name": "sonarr title query",
+      "outcome": "match",
+      "detail": "HTTP 200"
+    },
+    {
+      "name": "sonarr title query filter",
+      "outcome": "match",
+      "detail": "HTTP 200"
+    },
+    {
+      "name": "radarr title query",
+      "outcome": "match",
+      "detail": "HTTP 200"
+    },
+    {
+      "name": "tmdb title query",
+      "outcome": "match",
+      "detail": "HTTP 200"
+    },
+    {
+      "name": "rule save new",
+      "outcome": "match",
+      "detail": "HTTP 200"
+    },
+    {
+      "name": "rule save update",
+      "outcome": "match",
+      "detail": "HTTP 200"
+    },
+    {
+      "name": "rule save invalid regex",
+      "outcome": "known-difference",
+      "detail": "HTTP 500 both; error text is engine-specific"
+    },
+    {
+      "name": "rule save primary forbidden",
+      "outcome": "match",
+      "detail": "HTTP 400"
+    },
+    {
+      "name": "rule disable primary forbidden",
+      "outcome": "match",
+      "detail": "HTTP 400"
+    },
+    {
+      "name": "rule remove primary forbidden",
+      "outcome": "match",
+      "detail": "HTTP 400"
+    },
+    {
+      "name": "rule disable new",
+      "outcome": "match",
+      "detail": "HTTP 200"
+    },
+    {
+      "name": "rule query after disable",
+      "outcome": "match",
+      "detail": "HTTP 200"
+    },
+    {
+      "name": "rule enable new",
+      "outcome": "match",
+      "detail": "HTTP 200"
+    },
+    {
+      "name": "rule export all",
+      "outcome": "match",
+      "detail": "HTTP 200"
+    },
+    {
+      "name": "rule export ids",
+      "outcome": "match",
+      "detail": "HTTP 200"
+    },
+    {
+      "name": "rule import",
+      "outcome": "match",
+      "detail": "HTTP 200"
+    },
+    {
+      "name": "rule query imported",
+      "outcome": "match",
+      "detail": "HTTP 200"
+    },
+    {
+      "name": "rule remove new",
+      "outcome": "match",
+      "detail": "HTTP 200"
+    },
+    {
+      "name": "rule test",
+      "outcome": "match",
+      "detail": "HTTP 200"
+    },
+    {
+      "name": "sonarr example save",
+      "outcome": "match",
+      "detail": "HTTP 200"
+    },
+    {
+      "name": "sonarr example query",
+      "outcome": "match",
+      "detail": "HTTP 200"
+    },
+    {
+      "name": "sonarr example remove",
+      "outcome": "match",
+      "detail": "HTTP 200"
+    },
+    {
+      "name": "sonarr title remove",
+      "outcome": "match",
+      "detail": "HTTP 200"
+    },
+    {
+      "name": "radarr title remove",
+      "outcome": "match",
+      "detail": "HTTP 200"
+    },
+    {
+      "name": "tmdb title save",
+      "outcome": "match",
+      "detail": "HTTP 200"
+    },
+    {
+      "name": "tmdb title query after save",
+      "outcome": "match",
+      "detail": "HTTP 200"
+    },
+    {
+      "name": "tmdb title remove",
+      "outcome": "match",
+      "detail": "HTTP 200"
+    },
+    {
+      "name": "admin CRUD final database rows",
+      "outcome": "match",
+      "detail": {
+        "system_config": 20,
+        "system_user": 1,
+        "sonarr_title": 8,
+        "radarr_title": 13,
+        "tmdb_title": 3,
+        "sonarr_rule": 93,
+        "radarr_rule": 40,
+        "sonarr_example": 0,
+        "radarr_example": 0
+      }
+    },
+    {
+      "name": "pagination pageSize=0",
+      "outcome": "known-difference",
+      "detail": "Rust rejects invalid page values (documented deviation)"
+    },
+    {
+      "name": "pagination current=0",
+      "outcome": "known-difference",
+      "detail": "Rust rejects invalid page values (documented deviation)"
+    },
+    {
+      "name": "pagination out of range",
+      "outcome": "match",
+      "detail": "HTTP 200"
+    },
+    {
+      "name": "403 unauthorized response (no token)",
+      "outcome": "known-difference",
+      "detail": "status both 403; Java returns Spring error JSON body, Rust returns empty body"
+    },
+    {
+      "name": "403 unauthorized response (bad token)",
+      "outcome": "known-difference",
+      "detail": "status both 403; Java returns Spring error JSON body, Rust returns empty body"
+    },
+    {
+      "name": "user update username and password",
+      "outcome": "match",
+      "detail": "HTTP 200"
+    },
+    {
+      "name": "login after user update",
+      "outcome": "match",
+      "detail": "both accepted new credentials"
+    },
+    {
+      "name": "login lockout after 12 failures",
+      "outcome": "match",
+      "detail": "HTTP 400"
+    },
+    {
+      "name": "memory idle (java)",
+      "outcome": "info",
+      "detail": "median 460.9 MiB"
+    },
+    {
+      "name": "memory idle (rust)",
+      "outcome": "info",
+      "detail": "median 4.3 MiB"
+    },
+    {
+      "name": "memory after sync (java/rust)",
+      "outcome": "info",
+      "detail": "473.4 / 3.6 MiB"
+    },
+    {
+      "name": "memory under query load (java/rust)",
+      "outcome": "info",
+      "detail": "peak 586.2 / 29.6 MiB; status {'java': {200: 1000}, 'rust': {200: 1000}}"
+    }
+  ],
+  "sections": [
+    {
+      "title": "Sync writes (titles, TMDB, rules, upsert)",
+      "items": [
+        {
+          "name": "initial sync upstream requests",
+          "outcome": "match",
+          "detail": "12 requests"
+        },
+        {
+          "name": "initial sync database rows",
+          "outcome": "match",
+          "detail": {
+            "system_config": 20,
+            "system_user": 1,
+            "sonarr_title": 9,
+            "radarr_title": 14,
+            "tmdb_title": 0,
+            "sonarr_rule": 92,
+            "radarr_rule": 40,
+            "sonarr_example": 0,
+            "radarr_example": 0
+          }
+        },
+        {
+          "name": "second /api/sonarr/title/sync rate-limited",
+          "outcome": "match",
+          "detail": "HTTP 400"
+        },
+        {
+          "name": "second /api/radarr/title/sync rate-limited",
+          "outcome": "match",
+          "detail": "HTTP 400"
+        },
+        {
+          "name": "clear cache before upsert (sonarr_title_sync_interval)",
+          "outcome": "match",
+          "detail": "HTTP 200"
+        },
+        {
+          "name": "clear cache before upsert (radarr_title_sync_interval)",
+          "outcome": "match",
+          "detail": "HTTP 200"
+        },
+        {
+          "name": "upsert sync upstream requests",
+          "outcome": "match",
+          "detail": "12 requests"
+        },
+        {
+          "name": "upsert sync database rows",
+          "outcome": "match",
+          "detail": {
+            "system_config": 20,
+            "system_user": 1,
+            "sonarr_title": 12,
+            "radarr_title": 19,
+            "tmdb_title": 0,
+            "sonarr_rule": 93,
+            "radarr_rule": 40,
+            "sonarr_example": 0,
+            "radarr_example": 0
+          }
+        },
+        {
+          "name": "on-demand proxy sonarr response (semantic XML)",
+          "outcome": "match",
+          "detail": "HTTP 200"
+        },
+        {
+          "name": "on-demand proxy sonarr XML serialization",
+          "outcome": "difference",
+          "detail": "semantic XML equal; only whitespace/attribute serialization differs"
+        },
+        {
+          "name": "on-demand proxy radarr response (semantic XML)",
+          "outcome": "match",
+          "detail": "HTTP 200"
+        },
+        {
+          "name": "on-demand proxy radarr XML serialization",
+          "outcome": "difference",
+          "detail": "semantic XML equal; only whitespace/attribute serialization differs"
+        },
+        {
+          "name": "on-demand upstream requests",
+          "outcome": "match",
+          "detail": "13 requests"
+        },
+        {
+          "name": "on-demand database rows (titles + TMDB)",
+          "outcome": "match",
+          "detail": {
+            "system_config": 20,
+            "system_user": 1,
+            "sonarr_title": 9,
+            "radarr_title": 14,
+            "tmdb_title": 4,
+            "sonarr_rule": 0,
+            "radarr_rule": 0,
+            "sonarr_example": 0,
+            "radarr_example": 0
+          }
+        }
+      ]
+    },
+    {
+      "title": "Downloader login and rename",
+      "items": [
+        {
+          "name": "Sonarr rename via config query",
+          "outcome": "known-difference",
+          "detail": "accepted BCP-47 subtitle extension deviation; Java numbered, Rust preserved"
+        },
+        {
+          "name": "Radarr scheduled rename (minute tick)",
+          "outcome": "known-difference",
+          "detail": "accepted BCP-47 subtitle extension deviation; Java numbered, Rust preserved"
+        }
+      ]
+    },
+    {
+      "title": "Admin API: auth, config, probes, cache",
+      "items": [
+        {
+          "name": "isLoginEnabled",
+          "outcome": "match",
+          "detail": "HTTP 200"
+        },
+        {
+          "name": "login wrong password",
+          "outcome": "match",
+          "detail": "HTTP 400"
+        },
+        {
+          "name": "user info",
+          "outcome": "match",
+          "detail": "HTTP 200"
+        },
+        {
+          "name": "config/query authorized",
+          "outcome": "match",
+          "detail": "HTTP 200"
+        },
+        {
+          "name": "config author list",
+          "outcome": "match",
+          "detail": "HTTP 200"
+        },
+        {
+          "name": "config update valid",
+          "outcome": "match",
+          "detail": "HTTP 200"
+        },
+        {
+          "name": "config update valid probe statuses",
+          "outcome": "match"
+        },
+        {
+          "name": "config update invalid",
+          "outcome": "match",
+          "detail": "HTTP 200"
+        },
+        {
+          "name": "config update invalid probe statuses",
+          "outcome": "match"
+        },
+        {
+          "name": "config update restore",
+          "outcome": "match",
+          "detail": "HTTP 200"
+        },
+        {
+          "name": "config update restore probe statuses",
+          "outcome": "match"
+        },
+        {
+          "name": "cache clear sonarr_rule",
+          "outcome": "match",
+          "detail": "HTTP 200"
+        },
+        {
+          "name": "cache clear blank",
+          "outcome": "match",
+          "detail": "HTTP 400"
+        },
+        {
+          "name": "cache clear unknown",
+          "outcome": "match",
+          "detail": "HTTP 200"
+        },
+        {
+          "name": "cache clearAll",
+          "outcome": "match",
+          "detail": "HTTP 200"
+        },
+        {
+          "name": "logout",
+          "outcome": "match",
+          "detail": "HTTP 200"
+        },
+        {
+          "name": "user info after logout",
+          "outcome": "known-difference",
+          "detail": "status both 403; Java Spring error JSON body, Rust empty body"
+        }
+      ]
+    },
+    {
+      "title": "Admin API: rules, titles, examples and TMDB CRUD",
+      "items": [
+        {
+          "name": "sonarr rule sync",
+          "outcome": "match",
+          "detail": "HTTP 200"
+        },
+        {
+          "name": "radarr rule sync",
+          "outcome": "match",
+          "detail": "HTTP 200"
+        },
+        {
+          "name": "sonarr title sync",
+          "outcome": "match",
+          "detail": "HTTP 200"
+        },
+        {
+          "name": "radarr title sync",
+          "outcome": "match",
+          "detail": "HTTP 200"
+        },
+        {
+          "name": "tmdb title sync",
+          "outcome": "match",
+          "detail": "HTTP 200"
+        },
+        {
+          "name": "sonarr rule query page",
+          "outcome": "match",
+          "detail": "HTTP 200"
+        },
+        {
+          "name": "sonarr rule query token",
+          "outcome": "match",
+          "detail": "HTTP 200"
+        },
+        {
+          "name": "sonarr rule token list",
+          "outcome": "match",
+          "detail": "HTTP 200"
+        },
+        {
+          "name": "sonarr title query",
+          "outcome": "match",
+          "detail": "HTTP 200"
+        },
+        {
+          "name": "sonarr title query filter",
+          "outcome": "match",
+          "detail": "HTTP 200"
+        },
+        {
+          "name": "radarr title query",
+          "outcome": "match",
+          "detail": "HTTP 200"
+        },
+        {
+          "name": "tmdb title query",
+          "outcome": "match",
+          "detail": "HTTP 200"
+        },
+        {
+          "name": "rule save new",
+          "outcome": "match",
+          "detail": "HTTP 200"
+        },
+        {
+          "name": "rule save update",
+          "outcome": "match",
+          "detail": "HTTP 200"
+        },
+        {
+          "name": "rule save invalid regex",
+          "outcome": "known-difference",
+          "detail": "HTTP 500 both; error text is engine-specific"
+        },
+        {
+          "name": "rule save primary forbidden",
+          "outcome": "match",
+          "detail": "HTTP 400"
+        },
+        {
+          "name": "rule disable primary forbidden",
+          "outcome": "match",
+          "detail": "HTTP 400"
+        },
+        {
+          "name": "rule remove primary forbidden",
+          "outcome": "match",
+          "detail": "HTTP 400"
+        },
+        {
+          "name": "rule disable new",
+          "outcome": "match",
+          "detail": "HTTP 200"
+        },
+        {
+          "name": "rule query after disable",
+          "outcome": "match",
+          "detail": "HTTP 200"
+        },
+        {
+          "name": "rule enable new",
+          "outcome": "match",
+          "detail": "HTTP 200"
+        },
+        {
+          "name": "rule export all",
+          "outcome": "match",
+          "detail": "HTTP 200"
+        },
+        {
+          "name": "rule export ids",
+          "outcome": "match",
+          "detail": "HTTP 200"
+        },
+        {
+          "name": "rule import",
+          "outcome": "match",
+          "detail": "HTTP 200"
+        },
+        {
+          "name": "rule query imported",
+          "outcome": "match",
+          "detail": "HTTP 200"
+        },
+        {
+          "name": "rule remove new",
+          "outcome": "match",
+          "detail": "HTTP 200"
+        },
+        {
+          "name": "rule test",
+          "outcome": "match",
+          "detail": "HTTP 200"
+        },
+        {
+          "name": "sonarr example save",
+          "outcome": "match",
+          "detail": "HTTP 200"
+        },
+        {
+          "name": "sonarr example query",
+          "outcome": "match",
+          "detail": "HTTP 200"
+        },
+        {
+          "name": "sonarr example remove",
+          "outcome": "match",
+          "detail": "HTTP 200"
+        },
+        {
+          "name": "sonarr title remove",
+          "outcome": "match",
+          "detail": "HTTP 200"
+        },
+        {
+          "name": "radarr title remove",
+          "outcome": "match",
+          "detail": "HTTP 200"
+        },
+        {
+          "name": "tmdb title save",
+          "outcome": "match",
+          "detail": "HTTP 200"
+        },
+        {
+          "name": "tmdb title query after save",
+          "outcome": "match",
+          "detail": "HTTP 200"
+        },
+        {
+          "name": "tmdb title remove",
+          "outcome": "match",
+          "detail": "HTTP 200"
+        },
+        {
+          "name": "admin CRUD final database rows",
+          "outcome": "match",
+          "detail": {
+            "system_config": 20,
+            "system_user": 1,
+            "sonarr_title": 8,
+            "radarr_title": 13,
+            "tmdb_title": 3,
+            "sonarr_rule": 93,
+            "radarr_rule": 40,
+            "sonarr_example": 0,
+            "radarr_example": 0
+          }
+        }
+      ]
+    },
+    {
+      "title": "Admin edge cases and deliberate deviations",
+      "items": [
+        {
+          "name": "pagination pageSize=0",
+          "outcome": "known-difference",
+          "detail": "Rust rejects invalid page values (documented deviation)"
+        },
+        {
+          "name": "pagination current=0",
+          "outcome": "known-difference",
+          "detail": "Rust rejects invalid page values (documented deviation)"
+        },
+        {
+          "name": "pagination out of range",
+          "outcome": "match",
+          "detail": "HTTP 200"
+        },
+        {
+          "name": "403 unauthorized response (no token)",
+          "outcome": "known-difference",
+          "detail": "status both 403; Java returns Spring error JSON body, Rust returns empty body"
+        },
+        {
+          "name": "403 unauthorized response (bad token)",
+          "outcome": "known-difference",
+          "detail": "status both 403; Java returns Spring error JSON body, Rust returns empty body"
+        },
+        {
+          "name": "user update username and password",
+          "outcome": "match",
+          "detail": "HTTP 200"
+        },
+        {
+          "name": "login after user update",
+          "outcome": "match",
+          "detail": "both accepted new credentials"
+        },
+        {
+          "name": "login lockout after 12 failures",
+          "outcome": "match",
+          "detail": "HTTP 400"
+        }
+      ]
+    },
+    {
+      "title": "Memory (same mock workload; Java -Xms512m -Xmx512m)",
+      "items": [
+        {
+          "name": "memory idle (java)",
+          "outcome": "info",
+          "detail": "median 460.9 MiB"
+        },
+        {
+          "name": "memory idle (rust)",
+          "outcome": "info",
+          "detail": "median 4.3 MiB"
+        },
+        {
+          "name": "memory after sync (java/rust)",
+          "outcome": "info",
+          "detail": "473.4 / 3.6 MiB"
+        },
+        {
+          "name": "memory under query load (java/rust)",
+          "outcome": "info",
+          "detail": "peak 586.2 / 29.6 MiB; status {'java': {200: 1000}, 'rust': {200: 1000}}"
+        }
+      ]
+    }
+  ],
+  "memory": {
+    "environment": {
+      "java_image": "luckypuppy514/jproxy:v3.4.7",
+      "rust_image": "jproxy-rs:parity-fix",
+      "java_opts": "-Xms512m -Xmx512m",
+      "tz": "Asia/Shanghai"
+    },
+    "stages": {
+      "idle": {
+        "java": {
+          "median_mib": 460.9,
+          "min_mib": 460.4,
+          "max_mib": 461.2,
+          "samples": 5
+        },
+        "rust": {
+          "median_mib": 4.3,
+          "min_mib": 3.0,
+          "max_mib": 4.7,
+          "samples": 5
+        }
+      },
+      "after_sync": {
+        "java": {
+          "median_mib": 473.4,
+          "min_mib": 473.2,
+          "max_mib": 473.4,
+          "samples": 5
+        },
+        "rust": {
+          "median_mib": 3.6,
+          "min_mib": 3.6,
+          "max_mib": 3.7,
+          "samples": 5
+        }
+      },
+      "under_load": {
+        "java": {
+          "median_mib": 583.3,
+          "min_mib": 572.6,
+          "max_mib": 586.2,
+          "samples": 4
+        },
+        "rust": {
+          "median_mib": 29.5,
+          "min_mib": 3.6,
+          "max_mib": 29.6,
+          "samples": 4
+        }
+      },
+      "after_load": {
+        "java": {
+          "median_mib": 580.6,
+          "min_mib": 580.6,
+          "max_mib": 580.6,
+          "samples": 1
+        },
+        "rust": {
+          "median_mib": 29.2,
+          "min_mib": 29.2,
+          "max_mib": 29.2,
+          "samples": 1
+        }
+      }
+    },
+    "load": {
+      "requests_per_service": 1000,
+      "concurrency_per_service": 8,
+      "status_counts": {
+        "java": {
+          "200": 1000
+        },
+        "rust": {
+          "200": 1000
+        }
+      }
+    }
+  }
+}

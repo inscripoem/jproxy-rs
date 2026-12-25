@@ -58,6 +58,12 @@ Configure your services separately when starting fresh.
 
 - The Rust regex engine skips rules with look-around or backreferences and
   logs a warning. Review custom rules before switching.
+- BCP-47 language-tagged subtitle extensions are preserved by Rust during
+  qBittorrent and Transmission renames (`...zh-CN.srt`, `...zh-Hans-CN.srt`,
+  `...es-419.srt`, `....en.srt`), while Java treats only `.srt` as the
+  extension and renames them to `...1.srt`. Emby recognizes these language
+  tags. This is an accepted, documented deviation; see the
+  [sandbox comparison](../PARITY_REPORT.md#sandbox-ab-comparison-2026-12-23).
 - The result cache is local to the process. Restarting clears it. Eviction
   order can differ from Java's Caffeine cache.
 - Out-of-range admin pages return an empty list with the requested page

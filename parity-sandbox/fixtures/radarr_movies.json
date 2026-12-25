@@ -1,0 +1,35 @@
+[
+  {
+    "id": 201,
+    "tmdbId": 1001,
+    "title": "流浪地球",
+    "path": "/movies/流浪地球 (2019)",
+    "cleanTitle": "流浪地球",
+    "originalTitle": "The Wandering Earth",
+    "year": 2019,
+    "monitored": true,
+    "alternateTitles": [{"title": "Wandering Earth"}]
+  },
+  {
+    "id": 202,
+    "tmdbId": 1002,
+    "title": "The Fifth Element",
+    "path": "/movies/The.Fifth.Element.1997",
+    "cleanTitle": "The Fifth Element",
+    "originalTitle": "Le Cinquième Élément",
+    "year": 1997,
+    "monitored": false,
+    "alternateTitles": []
+  },
+  {
+    "id": 203,
+    "tmdbId": 1003,
+    "title": "Kill la Kill",
+    "path": "/movies/Kill la Kill (2013)",
+    "cleanTitle": "Kill la Kill",
+    "originalTitle": "Kill la Kill",
+    "year": 2013,
+    "monitored": true,
+    "alternateTitles": [{"title": "キルラキル"}]
+  }
+]

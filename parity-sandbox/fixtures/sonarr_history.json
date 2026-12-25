@@ -1,0 +1,34 @@
+[
+  {
+    "sourceTitle": "Jackie.Chan.Adventures.S01E02.1080p.WEB-DL",
+    "downloadId": "ABCDEF123456ABCDEF123456ABCDEF12",
+    "data": {
+      "downloadClient": "qBittorrent",
+      "torrentInfoHash": "abcdef123456abcdef123456abcdef12"
+    }
+  },
+  {
+    "sourceTitle": "Jackie Chan Adventures S01E02 1080p WEB-DL",
+    "downloadId": "ABCDEF123456ABCDEF123456ABCDEF12",
+    "data": {
+      "downloadClient": "qBittorrent",
+      "torrentInfoHash": "abcdef123456abcdef123456abcdef12"
+    }
+  },
+  {
+    "sourceTitle": "Frieren.S01E05.720p [SubGroup]",
+    "downloadId": null,
+    "data": {
+      "downloadClient": "Transmission",
+      "torrentInfoHash": "9999aaaabbbbccccddddeeeeffff0000"
+    }
+  },
+  {
+    "sourceTitle": "Already.Renamed.S01E01",
+    "downloadId": "11112222333344445555666677778888",
+    "data": {
+      "downloadClient": "qBittorrent",
+      "torrentInfoHash": "11112222333344445555666677778888"
+    }
+  }
+]

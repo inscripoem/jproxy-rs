@@ -1,0 +1,4 @@
+[
+  {"id":"TESTR000000000000000000000000001","token":"title","priority":2000,"regex":".*(流浪地球).*","replacement":"{mainTitle}","offset":0,"example":"流浪地球","remark":"test radarr enabled","author":"test","validStatus":1},
+  {"id":"TESTR000000000000000000000000002","token":"year","priority":2001,"regex":".*(2019).*","replacement":"$1","offset":0,"example":"","remark":"test radarr disabled","author":"test","validStatus":0}
+]

@@ -14,13 +14,28 @@ stages. Use this section for the released behavior.
 | [v0.1.0](https://github.com/inscripoem/jproxy-rs/releases/tag/v0.1.0) | Proxy, synchronization, downloaders, admin UI, API and local CLI | `56bda5c`, 176 tests, 12 of 12 live query comparisons matched |
 | [v0.1.1](https://github.com/inscripoem/jproxy-rs/releases/tag/v0.1.1) | Updated admin branding, project links and attribution | `c40b382`, 176 tests, [UI comparison](admin-ui/README.md#pin-verification) |
 | [v0.1.2](https://github.com/inscripoem/jproxy-rs/releases/tag/v0.1.2) | CLI JSON credential masking, bilingual quick starts and operator guides | `51aa5b7`, `b5d74cd`, 179 tests, [masking checks](#cli-configuration-masking) |
+| [v0.1.3](https://github.com/inscripoem/jproxy-rs/releases/tag/v0.1.3) | Explicit-id TMDB title insert fix and BCP-47 subtitle tag preservation recorded as an accepted deviation | `c2ccc65`, 181 tests, [sandbox comparison](#sandbox-ab-comparison-2026-12-23) |
 
-**Limits of the evidence.** The live comparison covered search queries.
-The [sync check](#live-read-only-sync-check-2026-11-03) used a local
-database copy. Admin changes, sync writes, downloader login and renaming
-still lack a documented live comparison with Java. The [memory figures](#resource-measurements-4)
-come from local mock services. These records do not establish a production
-cutover.
+**Accepted evidence.** The live query comparison covered search queries.
+The [sandbox A/B comparison](#sandbox-ab-comparison-2026-12-23) supplements it
+with Java v3.4.7 comparisons of sync writes, admin operations and downloader
+login/rename on synthetic mocks. It found two v0.1.2 differences, both closed
+in v0.1.3: the explicit-id `POST /api/tmdb/title/save` insert bug is fixed
+with a regression test, and language-tagged subtitle extensions are an
+accepted, documented BCP-47 preservation deviation for Emby compatibility.
+The remaining differences are the pagination, error-body, error-text and XML
+serialization cases listed below. The [memory
+figures](#resource-measurements-4) come from local mock services; the sandbox
+section also records Java and Rust memory. No A/B was run against the NAS
+services or real downloaders; production presence plus the sandbox comparison
+is the accepted basis recorded in [PARITY.md](PARITY.md).
+
+**Production status (checked 2026-12-25).** The NAS `servarr-jproxy`
+container ran v0.1.1 from 2026-11-03 to 2026-12-23 with no restarts, then
+v0.1.2, and was upgraded to v0.1.3 on 2026-12-25 after a timestamped SQLite
+backup. `/health` reports `0.1.3` and `database: ok`; the container is healthy
+with `RestartCount=0`, and scheduled syncs and qBittorrent logins continue. The
+first scheduled Sonarr sync after the v0.1.2 upgrade succeeded (46 titles).
 
 ### Which findings still apply
 
@@ -36,6 +51,76 @@ cutover.
 The [migration guide](docs/migration.md#differences-worth-checking) lists
 remaining compatibility differences. The rest of this report preserves the
 phase-specific observations, including deviations subsequently resolved.
+
+## Sandbox A/B comparison (2026-12-23)
+
+Method: `parity-sandbox/` runs Java `luckypuppy514/jproxy:v3.4.7` and Rust
+`ghcr.io/inscripoem/jproxy-rs:0.1.2` (baseline) or a local `jproxy-rs:parity-fix`
+image built from the working tree on the same base (`RUST_IMAGE` with
+`RUST_NEEDS_NIX=1` for `/nix/store`) in an isolated Docker network
+(`jproxy-parity`) against a deterministic local HTTP mock for Sonarr, Radarr,
+Prowlarr/Jackett Torznab, TMDB, qBittorrent, Transmission and the rule source.
+Each side started from a fresh SQLite database based on the Java Liquibase
+schema and received identical synthetic configuration. No `/mnt/user` mount,
+NAS endpoint or real credential was used. Reports are in
+`parity-sandbox/reports/` (post-fix) and
+`parity-sandbox/reports/v0.1.2-baseline/` (pre-fix).
+
+**v0.1.2 baseline.** 66 matched, 6 known/expected differences, 5 difference
+entries and 4 memory observations. Sync writes, Torznab proxy semantics and
+most admin operations matched. The two findings were:
+
+- **Downloader file rename:** Java's `VIDEO_AND_SUBTITLE_EXTENSION_REGEX`
+  captures only `.srt`, so `...zh-CN.srt` / `...en.srt` become `.1.srt` / `.2.srt`.
+  Rust captured the language tag as part of the extension. An undocumented
+  deviation at v0.1.2; review found the code and tests intentionally preserved
+  language tags, but no parity record stated that.
+- **TMDB explicit-id save:** `POST /api/tmdb/title/save` with an explicit `id`
+  absent from the table returned HTTP 200 but affected zero rows; Java
+  `saveOrUpdate` inserts the row with that id.
+
+An independent Codex `gpt-6.3-astra` (`xhigh`) review confirmed the subtitle
+behavior was intentional but undocumented at v0.1.2, and that the TMDB save was
+a bug rather than an intended API contract.
+
+The known/expected differences were: invalid `pageSize=0`/`current=0` returning
+HTTP 400 on Rust versus HTTP 200 on Java (documented pagination validation);
+protected routes returning 403 with a Spring JSON error body on Java versus an
+empty body on Rust; invalid rule regex returning 500 with engine-specific error
+text; and XML whitespace/attribute serialization differences with equal
+semantic XML.
+
+**v0.1.3 (released).** 67 matched, 8 known/expected
+differences, 2 differences (XML serialization only) and 4 memory observations.
+Changes verified against the local build:
+
+- **BCP-47 subtitle tags recorded as accepted deviation.** The Rust regex now
+  accepts BCP-47 language/extlang/script/region/variant forms such as
+  `zh-CN`, `zh-Hans-CN`, `zh-TW`, `es-419`, `en`, `eng`, `sr-Latn-RS` and
+  `de-CH-1901`, and preserves them during qBittorrent and Transmission renames
+  so Emby can label subtitle languages. Plain `.srt`/`.ass` extensions remain
+  numbered `.1.srt`/`.2.ass`. This is deliberate and documented in
+  `docs/internals.md`, `docs/migration.md` and `PARITY.md`; it is classified as
+  a known-difference in the sandbox rerun (Sonarr config-query rename and
+  scheduled Radarr rename). BCP-47 extension/private-use subtags are not
+  matched, and duplicate identical tags are not renumbered. Tests:
+  `src/downloader.rs`, `src/rename.rs`, `tests/rename.rs`,
+  `tests/downloaders.rs`.
+- **TMDB explicit-id save fixed.** `save_tmdb_title` inserts with the supplied
+  id when `UPDATE ... WHERE id = ?` affects zero rows, matching MyBatis-Plus
+  `saveOrUpdate`; missing required fields fail with HTTP 500. The baseline
+  difference is now a match. Tests:
+  `tests/admin.rs::tmdb_save_with_new_explicit_id_inserts_and_updates`.
+- **Other categories unchanged:** sync writes, on-demand TMDB/proxy rows and
+  upstream request logs matched; admin auth/config probes/cache/CRUD matched;
+  known pagination, 403-body, regex-text and XML serialization differences
+  remained. Paged query comparisons use full-result pages and sort list items
+  after timestamp normalization because `update_time` ties can differ around a
+  one-second boundary in either service.
+- **Memory (same mock workload, `JAVA_OPTS=-Xms512m -Xmx512m`).** Java:
+  460.9 MiB idle, 473.4 MiB after sync, 586.2 MiB peak during 1,000 Torznab
+  queries at concurrency 8. Rust: 4.3 MiB idle, 3.6 MiB after sync, 29.6 MiB
+  peak under the same load. All 1,000 requests per service returned HTTP 200.
 
 ## Charon downloader routes are not a parity gap
 
@@ -78,6 +163,8 @@ These commits are now in the release history.
 - `5630a4f`, `7c9c3b7` and `412a566` — UI branding, links and display name.
 - `c40b382` — v0.1.1 release metadata.
 - `51aa5b7` and `b5d74cd` — CLI masking fix and documentation for v0.1.2.
+- `c2ccc65` — BCP-47 subtitle tag documentation and explicit-id TMDB insert fix.
+- `3ab7d0f` — parity close-out records and 0.1.3 release metadata.
 
 ## Historical test records
 
@@ -751,7 +838,8 @@ or NAS was involved.
   [follow-up fix and tests](#cli-configuration-masking).
 
 The audit itself covered documentation only. The live comparisons listed
-under [release status](#release-status) remain open.
+under [release status](#release-status) were later addressed by the sandbox
+comparison and the v0.1.3 fixes; that section records the current state.
 
 ## CLI configuration masking
 

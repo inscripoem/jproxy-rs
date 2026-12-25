@@ -1,0 +1,12 @@
+[
+  {
+    "sourceTitle": "The Fifth Element 1997 1080p BluRay",
+    "downloadId": "RADARRHASH0000000000000000000001",
+    "data": {"downloadClient": "qBittorrent", "torrentInfoHash": "radarrhash0000000000000000000001"}
+  },
+  {
+    "sourceTitle": "Kill la Kill 2013 720p",
+    "downloadId": "radarrhash0000000000000000000002",
+    "data": {"downloadClient": "Transmission", "torrentInfoHash": "radarrhash0000000000000000000002"}
+  }
+]

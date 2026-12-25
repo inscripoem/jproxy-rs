@@ -1,0 +1,28 @@
+{
+  "torrents": {
+    "abcdef123456abcdef123456abcdef12": {
+      "name": "Jackie.Chan.Adventures.S01E02.1080p.WEB-DL",
+      "files": [
+        "Old.Torrent.Folder/Jackie.Chan.Adventures.S01E02.1080p.mkv",
+        "Old.Torrent.Folder/Jackie.Chan.Adventures.S01E02.1080p.zh-CN.srt",
+        "Old.Torrent.Folder/Jackie.Chan.Adventures.S01E02.1080p.zh-Hans-CN.srt",
+        "Old.Torrent.Folder/Jackie.Chan.Adventures.S01E02.1080p.es-419.srt",
+        "Old.Torrent.Folder/sample.mkv"
+      ]
+    },
+    "11112222333344445555666677778888": {
+      "name": "Already.Renamed.S01E01",
+      "files": [
+        "Already.Renamed.S01E01/Already.Renamed.S01E01.mkv"
+      ]
+    },
+    "radarrhash0000000000000000000001": {
+      "name": "The.Fifth.Element.1997.1080p.BluRay",
+      "files": [
+        "The.Fifth.Element.1997.1080p.BluRay/The.Fifth.Element.1997.1080p.mkv",
+        "The.Fifth.Element.1997.1080p.BluRay/The.Fifth.Element.1997.1080p.en.srt",
+        "The.Fifth.Element.1997.1080p.BluRay/The.Fifth.Element.1997.1080p.zh-Hans-CN.srt"
+      ]
+    }
+  }
+}

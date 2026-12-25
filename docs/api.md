@@ -42,6 +42,13 @@ Append the operation to its base path. For example, use
 | `/api/system/user` | `POST login`, `POST logout`, `GET info`, `POST update`, `GET isLoginEnabled` |
 | `/api/system/cache` | `POST clear`, `POST clearAll` |
 
+`POST /api/tmdb/title/save` updates the row matching `id` when it exists. When
+`id` is supplied for a missing row, it inserts a new row with that id, matching
+MyBatis-Plus `saveOrUpdate`. A new row requires `tvdbId`, `language` and
+`title`; `tmdbId` may be copied from an existing title with the same `tvdbId`,
+and `validStatus` defaults to 1. Saves without `id` use the next autoincrement
+id.
+
 > [!WARNING]
 > `GET /api/system/config/query` starts a Sonarr rename pass before it returns
 > the settings. This also happens when the UI loads or refreshes that form.

@@ -28,3 +28,7 @@ devenv.local.yaml
 
 # Upstream admin UI checkout used by scripts/build-admin-ui.sh
 .work/
+
+# Parity sandbox scratch files
+parity-sandbox/work/
+__pycache__/

@@ -1,0 +1,31 @@
+[
+  {
+    "id": 101,
+    "tvdbId": 81189,
+    "title": "成龙历险记",
+    "titleSlug": "jackie-chan-adventures",
+    "monitored": true,
+    "alternateTitles": [
+      {"title": "Jackie Chan Adventures", "sceneSeasonNumber": 1},
+      {"title": "JCA 成龙历险记", "sceneSeasonNumber": 2}
+    ]
+  },
+  {
+    "id": 102,
+    "tvdbId": 424536,
+    "title": "葬送的芙莉莲",
+    "titleSlug": "frieren-beyond-journeys-end",
+    "monitored": false,
+    "alternateTitles": []
+  },
+  {
+    "id": 103,
+    "tvdbId": 999001,
+    "title": "Test, Show: Special (2024)",
+    "titleSlug": "test-show-special-2024",
+    "monitored": true,
+    "alternateTitles": [
+      {"title": "测试剧集", "sceneSeasonNumber": 3}
+    ]
+  }
+]
