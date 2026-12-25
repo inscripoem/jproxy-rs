@@ -164,7 +164,7 @@ These commits are now in the release history.
 - `c40b382` — v0.1.1 release metadata.
 - `51aa5b7` and `b5d74cd` — CLI masking fix and documentation for v0.1.2.
 - `c2ccc65` — BCP-47 subtitle tag documentation and explicit-id TMDB insert fix.
-- `3ab7d0f` — parity close-out records and 0.1.3 release metadata.
+- `a98676a` — parity close-out records and the sandbox comparison.
 
 ## Historical test records
 

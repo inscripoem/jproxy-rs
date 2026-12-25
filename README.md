@@ -44,7 +44,7 @@ network with a service named `prowlarr`. For Jackett, replace the entire
 ```yaml
 services:
   jproxy:
-    image: ghcr.io/inscripoem/jproxy-rs:0.1.2
+    image: ghcr.io/inscripoem/jproxy-rs:0.1.3
     restart: unless-stopped
     ports:
       - "127.0.0.1:8117:8117"
